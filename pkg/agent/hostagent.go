@@ -134,6 +134,12 @@ func NewHostAgent(cfg HostConfig, zapCore zapcore.Core,
 	if err != nil {
 		return nil, err
 	}
+	// Profiles pipelines are rejected without this gate (Alpha). It only allows them; the
+	// backend config adds one when continuous profiling is enabled.
+	err = registry.Set("service.profilesSupport", true)
+	if err != nil {
+		return nil, err
+	}
 
 	agent.logger = zap.New(zapCore, zap.AddCaller())
 
@@ -492,6 +498,10 @@ func (c *HostAgent) fetchIngestionRules(configType string) ([]byte, error) {
 
 	if c.EnableEbpfApm {
 		params.Add("enable_ebpf_apm", "true")
+	}
+
+	if c.EnableContinuousProfiling {
+		params.Add("enable_continuous_profiling", "true")
 	}
 
 	params.Add("col_running", c.collectorRunningParam())
