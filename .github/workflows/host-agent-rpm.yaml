@@ -182,6 +182,10 @@ jobs:
 
         printf '%s\n' "$SIGNING_KEY" | gpg --batch --import
         KEY_FPR=$(gpg --batch --list-secret-keys --with-colons | awk -F: '/^fpr/ { print $10; exit }')
+        if [ -z "$KEY_FPR" ]; then
+          echo "::error::MW_PACKAGE_SIGNING_KEY doesn't contain a private key."
+          exit 1
+        fi
         # Empty when the key has no passphrase; loopback mode then ignores it.
         printf '%s' "$SIGNING_PASSPHRASE" > "$GNUPGHOME/passphrase"
 
