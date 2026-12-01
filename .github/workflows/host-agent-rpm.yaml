@@ -91,7 +91,7 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@v5
       with:
-        go-version: 1.26.0
+        go-version: 1.26.11
         # setup-go's built-in cache keys on the runner arch, not GOARCH, so both
         # matrix jobs would fight over one key. The step below caches per GOARCH.
         cache: false
@@ -276,8 +276,17 @@ jobs:
     needs: build
     if: ${{ github.actor != 'nektos/act' }}
     runs-on: ubuntu-latest
-    
+    # Other workflows also update this release's checksums.txt.
+    concurrency:
+      group: release-checksums-${{ github.event.inputs.release_version || github.ref_name }}
+      cancel-in-progress: false
+
     steps:
+    - name: Checkout Repo
+      uses: actions/checkout@v4
+      with:
+        token: ${{ secrets.GHCR_TOKEN }}
+
     - name: Download all artifacts
       uses: actions/download-artifact@v4
       with:
@@ -310,7 +319,12 @@ jobs:
         echo "REL_NUM: $REL_NUM"
         echo "Artifacts directory content:"
         ls -R ./artifacts
-        
+
+        # generate-sbom.sh unpacks rpms with 7z.
+        command -v 7z >/dev/null || { sudo apt-get update && sudo apt-get install -y p7zip-full; }
+        CHECKSUM_FILE="rpm-checksums.txt"
+        : > "$CHECKSUM_FILE"
+
         # For each architecture
         for arch in x86_64 aarch64; do
           echo "Processing $arch architecture"
@@ -318,9 +332,22 @@ jobs:
           if [ -f "$FILE" ]; then
             echo "Uploading $FILE to release $VERSION"
             gh release upload "$VERSION" "$FILE" --clobber --repo ${{ github.repository }}
+            # checksums.txt lines read "HASH  filename" (no path prefix).
+            sha256sum "$FILE" | awk -v name="$(basename "$FILE")" '{print $1 "  " name}' >> "$CHECKSUM_FILE"
+
+            SBOMS=$(package-tooling/generate-sbom.sh "$FILE" "$VERSION" sboms)
+            for sbom in $SBOMS; do
+              (cd sboms && sha256sum "$(basename "$sbom")") >> "$CHECKSUM_FILE"
+              gh release upload "$VERSION" "$sbom" --clobber --repo ${{ github.repository }}
+            done
           else
             echo "Warning: $FILE not found"
             echo "Checking actual file path:"
             find ./artifacts -type f -name "*.rpm"
           fi
         done
+
+        if [ -s "$CHECKSUM_FILE" ]; then
+          cat "$CHECKSUM_FILE"
+          package-tooling/merge-release-checksums.sh "$VERSION" ${{ github.repository }} "$CHECKSUM_FILE"
+        fi

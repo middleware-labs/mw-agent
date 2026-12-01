@@ -114,7 +114,7 @@ jobs:
       if: ${{ github.actor != 'nektos/act' }}
       uses: actions/setup-go@v5
       with:
-        go-version: 1.26.0
+        go-version: 1.26.11
         # setup-go's built-in cache keys on the runner arch, not GOARCH, so both
         # matrix jobs would fight over one key. The step below caches per GOARCH.
         cache: false
@@ -396,7 +396,18 @@ jobs:
         # Initialize Checksum file
         CHECKSUM_FILE="checksums.txt"
         touch "$CHECKSUM_FILE"
-        
+
+        # Uploads the SPDX and CycloneDX SBOMs of an artifact and adds them to
+        # the checksums file.
+        publish_sboms() {
+          local sboms
+          sboms=$(package-tooling/generate-sbom.sh "$1" "$VERSION" sboms)
+          for sbom in $sboms; do
+            (cd sboms && sha256sum "$(basename "$sbom")") >> "$CHECKSUM_FILE"
+            gh release upload "$VERSION" "$sbom" --clobber --repo ${{ github.repository }}
+          done
+        }
+
         # Debug info
         echo "VERSION: $VERSION"
         echo "Artifacts directory content:"
@@ -419,6 +430,7 @@ jobs:
             DEB_BASENAME=$(basename "$FILE")
             sha256sum "$FILE" | awk -v name="$DEB_BASENAME" '{print $1 "  " name}' >> "$CHECKSUM_FILE"
             gh release upload "$VERSION" "$FILE" --clobber --repo ${{ github.repository }}
+            publish_sboms "$FILE"
           else
             echo "Error: no .deb found for ${arch}"
           fi
@@ -450,7 +462,8 @@ jobs:
             
             echo "Uploading: mw-agent-${VERSION}-${arch}.tar.gz"
             gh release upload "$VERSION" "mw-agent-${VERSION}-${arch}.tar.gz" --clobber --repo ${{ github.repository }}
-            
+            publish_sboms "$TARBALL_NAME"
+
             # Cleanup
             rm -rf "$TARBALL_DIR"
           else
@@ -461,8 +474,8 @@ jobs:
         echo ""
         echo "Upload complete! Release assets:"
         for arch in $ARCHES; do
-          echo "  - mw-agent_${VERSION}_${arch}.deb"
-          echo "  - mw-agent-${VERSION}-${arch}.tar.gz"
+          echo "  - mw-agent_${VERSION}_${arch}.deb (+ .spdx.json, .cdx.json)"
+          echo "  - mw-agent-${VERSION}-${arch}.tar.gz (+ .spdx.json, .cdx.json)"
         done
 
         if [ -s "$CHECKSUM_FILE" ]; then
