@@ -60,7 +60,6 @@ jobs:
       env:
         SIGNING_KEY: ${{ secrets.MW_PACKAGE_SIGNING_KEY }}
       run: |
-        # The signing key comes from a secret, not from the repository.
         if [ -z "$SIGNING_KEY" ]; then
           echo "::error::The MW_PACKAGE_SIGNING_KEY secret is not set."
           exit 1
