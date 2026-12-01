@@ -275,6 +275,8 @@ jobs:
 
     # Reference : https://www.aptly.info/doc/
     - name: Add DEBs to MW APT Repo
+      env:
+        SIGNING_KEY: ${{ secrets.MW_PACKAGE_SIGNING_KEY }}
       run: |
         echo "=== Disk space before APT repo operations ==="
         df -h /
@@ -298,8 +300,12 @@ jobs:
         
         cd ..
         
-        gpg --import apt.middleware.io/gpg-keys/mw-agent-apt-private.key
-        gpg --import apt.middleware.io/gpg-keys/mw-agent-apt-public.key
+        # The signing key comes from a secret, not from the repository.
+        if [ -z "$SIGNING_KEY" ]; then
+          echo "::error::The MW_PACKAGE_SIGNING_KEY secret is not set."
+          exit 1
+        fi
+        printf '%s\n' "$SIGNING_KEY" | gpg --batch --import
         
         # Configure aptly to use the cloned repo directory directly (avoids copying)
         APTLY_HOME=$(pwd)/apt.middleware.io

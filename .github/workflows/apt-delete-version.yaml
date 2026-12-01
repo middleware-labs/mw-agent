@@ -57,9 +57,15 @@ jobs:
         chmod 755 db public pool
 
     - name: Import GPG Keys
+      env:
+        SIGNING_KEY: ${{ secrets.MW_PACKAGE_SIGNING_KEY }}
       run: |
-        gpg --import apt.middleware.io/gpg-keys/mw-agent-apt-private.key
-        gpg --import apt.middleware.io/gpg-keys/mw-agent-apt-public.key
+        # The signing key comes from a secret, not from the repository.
+        if [ -z "$SIGNING_KEY" ]; then
+          echo "::error::The MW_PACKAGE_SIGNING_KEY secret is not set."
+          exit 1
+        fi
+        printf '%s\n' "$SIGNING_KEY" | gpg --batch --import
 
     - name: Configure aptly
       run: |
