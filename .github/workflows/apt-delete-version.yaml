@@ -123,9 +123,19 @@ jobs:
 
     - name: Publish update
       if: ${{ github.event.inputs.dry_run == 'false' }}
+      env:
+        SIGNING_PASSPHRASE: ${{ secrets.MW_PACKAGE_SIGNING_PASSPHRASE }}
       run: |
         echo "=== Publishing updated repository ==="
-        aptly publish update -force-overwrite stable
+        if [ -n "${SIGNING_PASSPHRASE:-}" ]; then
+          PASSPHRASE_FILE=$(mktemp)
+          chmod 600 "$PASSPHRASE_FILE"
+          printf '%s' "$SIGNING_PASSPHRASE" > "$PASSPHRASE_FILE"
+          aptly publish update -batch -passphrase-file="$PASSPHRASE_FILE" -force-overwrite stable
+          rm -f "$PASSPHRASE_FILE"
+        else
+          aptly publish update -force-overwrite stable
+        fi
 
     - name: Push changes to APT repo
       if: ${{ github.event.inputs.dry_run == 'false' }}

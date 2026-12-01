@@ -277,6 +277,7 @@ jobs:
     - name: Add DEBs to MW APT Repo
       env:
         SIGNING_KEY: ${{ secrets.MW_PACKAGE_SIGNING_KEY }}
+        SIGNING_PASSPHRASE: ${{ secrets.MW_PACKAGE_SIGNING_PASSPHRASE }}
       run: |
         echo "=== Disk space before APT repo operations ==="
         df -h /
@@ -324,7 +325,15 @@ jobs:
         gpg --list-secret-keys
         
         ls -l $APTLY_HOME/pool
-        aptly publish update -force-overwrite stable
+        if [ -n "${SIGNING_PASSPHRASE:-}" ]; then
+          PASSPHRASE_FILE=$(mktemp)
+          chmod 600 "$PASSPHRASE_FILE"
+          printf '%s' "$SIGNING_PASSPHRASE" > "$PASSPHRASE_FILE"
+          aptly publish update -batch -passphrase-file="$PASSPHRASE_FILE" -force-overwrite stable
+          rm -f "$PASSPHRASE_FILE"
+        else
+          aptly publish update -force-overwrite stable
+        fi
         
         echo "=== Disk space after aptly publish ==="
         df -h /
