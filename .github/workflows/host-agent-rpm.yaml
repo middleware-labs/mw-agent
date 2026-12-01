@@ -157,7 +157,51 @@ jobs:
         --define="arch ${{ matrix.arch }}" \
         --define="package_name ${PACKAGE_NAME}" \
         --target=${{ matrix.arch }} ~/build/rpmbuild/SPECS/$SPEC_FILE
-    
+
+    # Signs the rpm with the same key that signs the APT repository, then checks
+    # the signature against the public key that install scripts download, so a
+    # release can't publish an rpm that customers can't verify.
+    - name: Sign RPM package
+      if: ${{ github.actor != 'nektos/act' }}
+      env:
+        SIGNING_KEY: ${{ secrets.MW_PACKAGE_SIGNING_KEY }}
+        SIGNING_PASSPHRASE: ${{ secrets.MW_PACKAGE_SIGNING_PASSPHRASE }}
+        PUBLIC_KEY_URL: https://apt.middleware.io/gpg-keys/mw-agent-apt-public.key
+      run: |
+        set -euo pipefail
+        if [ -z "$SIGNING_KEY" ]; then
+          echo "::error::The MW_PACKAGE_SIGNING_KEY secret is not set; refusing to publish an unsigned rpm."
+          exit 1
+        fi
+        command -v rpmsign >/dev/null || { sudo apt-get update && sudo apt-get install -y rpm; }
+
+        RPM_FILE=~/build/rpmbuild/RPMS/${{ matrix.arch }}/${PACKAGE_NAME}-${RELEASE_VERSION}-${RELEASE_NUMBER}.${{ matrix.arch }}.rpm
+        export GNUPGHOME="$(mktemp -d)"
+        chmod 700 "$GNUPGHOME"
+        trap 'gpgconf --kill gpg-agent || true; rm -rf "$GNUPGHOME"' EXIT
+
+        printf '%s\n' "$SIGNING_KEY" | gpg --batch --import
+        KEY_FPR=$(gpg --batch --list-secret-keys --with-colons | awk -F: '/^fpr/ { print $10; exit }')
+        if [ -z "$KEY_FPR" ]; then
+          echo "::error::MW_PACKAGE_SIGNING_KEY doesn't contain a private key."
+          exit 1
+        fi
+        # Empty when the key has no passphrase; loopback mode then ignores it.
+        printf '%s' "$SIGNING_PASSPHRASE" > "$GNUPGHOME/passphrase"
+
+        rpmsign --addsign \
+          --define "_gpg_name ${KEY_FPR}" \
+          --define "_gpg_digest_algo sha256" \
+          --define "_gpg_sign_cmd_extra_args --batch --pinentry-mode loopback --passphrase-file ${GNUPGHOME}/passphrase" \
+          "$RPM_FILE"
+
+        # Verify with the published public key in a throwaway rpm database.
+        curl -fsSL "$PUBLIC_KEY_URL" -o "$GNUPGHOME/public.key"
+        rpm --dbpath "$GNUPGHOME/rpmdb" --initdb
+        rpmkeys --dbpath "$GNUPGHOME/rpmdb" --import "$GNUPGHOME/public.key"
+        rpmkeys --dbpath "$GNUPGHOME/rpmdb" --checksig "$RPM_FILE" | tee "$GNUPGHOME/checksig.txt"
+        grep -q 'signatures OK' "$GNUPGHOME/checksig.txt"
+
     - name: Debug file location
       run: |
         echo "Checking file existence:"

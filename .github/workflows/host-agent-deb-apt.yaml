@@ -275,6 +275,9 @@ jobs:
 
     # Reference : https://www.aptly.info/doc/
     - name: Add DEBs to MW APT Repo
+      env:
+        SIGNING_KEY: ${{ secrets.MW_PACKAGE_SIGNING_KEY }}
+        SIGNING_PASSPHRASE: ${{ secrets.MW_PACKAGE_SIGNING_PASSPHRASE }}
       run: |
         echo "=== Disk space before APT repo operations ==="
         df -h /
@@ -298,8 +301,11 @@ jobs:
         
         cd ..
         
-        gpg --import apt.middleware.io/gpg-keys/mw-agent-apt-private.key
-        gpg --import apt.middleware.io/gpg-keys/mw-agent-apt-public.key
+        if [ -z "$SIGNING_KEY" ]; then
+          echo "::error::The MW_PACKAGE_SIGNING_KEY secret is not set."
+          exit 1
+        fi
+        printf '%s\n' "$SIGNING_KEY" | gpg --batch --import
         
         # Configure aptly to use the cloned repo directory directly (avoids copying)
         APTLY_HOME=$(pwd)/apt.middleware.io
@@ -319,7 +325,15 @@ jobs:
         gpg --list-secret-keys
         
         ls -l $APTLY_HOME/pool
-        aptly publish update -force-overwrite stable
+        if [ -n "${SIGNING_PASSPHRASE:-}" ]; then
+          PASSPHRASE_FILE=$(mktemp)
+          chmod 600 "$PASSPHRASE_FILE"
+          printf '%s' "$SIGNING_PASSPHRASE" > "$PASSPHRASE_FILE"
+          aptly publish update -batch -passphrase-file="$PASSPHRASE_FILE" -force-overwrite stable
+          rm -f "$PASSPHRASE_FILE"
+        else
+          aptly publish update -force-overwrite stable
+        fi
         
         echo "=== Disk space after aptly publish ==="
         df -h /
