@@ -27,7 +27,7 @@ jobs:
         arch:
           - x86_64
           - aarch64
-      max-parallel: 1
+      # Architectures build in parallel; yum.middleware.io is updated once, in the publish-yum job.
 
     steps:
     - name: Install rpm build for ACT runs
@@ -89,11 +89,24 @@ jobs:
         cp agent/package-tooling/linux/mw-agent.service ~/build/rpmbuild/SOURCES/${{ matrix.arch }}/${PACKAGE_NAME}-${RELEASE_VERSION}/mw-agent.service
         cp agent/package-tooling/linux/mw-agent-opamp.service ~/build/rpmbuild/SOURCES/${{ matrix.arch }}/${PACKAGE_NAME}-${RELEASE_VERSION}/mw-agent-opamp.service
     - name: Set up Go
-      uses: actions/setup-go@v4
+      uses: actions/setup-go@v5
       with:
         go-version: 1.26.0
+        # setup-go's built-in cache keys on the runner arch, not GOARCH, so both
+        # matrix jobs would fight over one key. The step below caches per GOARCH.
         cache: false
-    
+
+    - name: Cache Go build and module cache
+      if: ${{ github.actor != 'nektos/act' }}
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/.cache/go-build
+          ~/go/pkg/mod
+        key: go-${{ runner.os }}-${{ matrix.arch }}-${{ hashFiles('agent/go.sum', 'supervisor/go.sum') }}
+        restore-keys: |
+          go-${{ runner.os }}-${{ matrix.arch }}-
+
     - name: Set up Git credentials for Go
       run: |
         git config --global url."https://${{ secrets.GHCR_TOKEN }}:@github.com/".insteadOf "https://github.com/"
@@ -120,7 +133,7 @@ jobs:
           cd agent
           CGO_ENABLED=0 GOPRIVATE=github.com/middleware-labs GOOS=linux GOARCH=${buildarch} go build \
           -ldflags="-s -w -X main.agentVersion=${RELEASE_VERSION}" \
-          -v -a -o ~/build/rpmbuild/SOURCES/${{ matrix.arch }}/${PACKAGE_NAME}-${RELEASE_VERSION}/${PACKAGE_NAME} cmd/host-agent/main.go
+          -v -o ~/build/rpmbuild/SOURCES/${{ matrix.arch }}/${PACKAGE_NAME}-${RELEASE_VERSION}/${PACKAGE_NAME} cmd/host-agent/main.go
         else
           cp ~/build/mw-host-agent-${buildarch} ~/build/rpmbuild/SOURCES/${{ matrix.arch }}/${PACKAGE_NAME}-${RELEASE_VERSION}/${PACKAGE_NAME}
         fi
@@ -138,7 +151,7 @@ jobs:
           cd supervisor
           CGO_ENABLED=0 GOPRIVATE=github.com/middleware-labs GOOS=linux GOARCH=${buildarch} \
           go build -ldflags="-s -w -X main.version=${RELEASE_VERSION}" \
-          -v -a -o ~/build/rpmbuild/SOURCES/${{ matrix.arch }}/${PACKAGE_NAME}-${RELEASE_VERSION}/mw-opamp-supervisor .
+          -v -o ~/build/rpmbuild/SOURCES/${{ matrix.arch }}/${PACKAGE_NAME}-${RELEASE_VERSION}/mw-opamp-supervisor .
         else
           cp ~/build/mw-opamp-supervisor-${buildarch} \
           ~/build/rpmbuild/SOURCES/${{ matrix.arch }}/${PACKAGE_NAME}-${RELEASE_VERSION}/mw-opamp-supervisor
@@ -215,17 +228,41 @@ jobs:
         path: ~/build/rpmbuild/RPMS/${{ matrix.arch }}/mw-agent-${{ env.RELEASE_VERSION }}-${{ env.RELEASE_NUMBER }}.${{ matrix.arch }}.rpm
         retention-days: 1
 
-    - name: Acquire lock
-      if: ${{ github.actor != 'nektos/act' }}
-      run: flock upload.lock -c "echo Lock acquired"
+  # Single job that adds every rpm built above to yum.middleware.io, so there is
+  # one clone and one push per run instead of one per architecture. That push
+  # also starts a single rebuild-repodata run in the yum repo instead of two.
+  publish-yum:
+    needs: build
+    if: ${{ github.actor != 'nektos/act' }}
+    runs-on: ubuntu-22.04
+    # Serialise pushes to yum.middleware.io across overlapping runs (e.g. two tags pushed together).
+    concurrency:
+      group: yum-middleware-io-publish
+      cancel-in-progress: false
 
-    - name: Upload artifacts to Github Pages (yum.middleware.io)
-      if: ${{ github.actor != 'nektos/act' }}
+    steps:
+    - name: Download RPM artifacts
+      uses: actions/download-artifact@v4
+      with:
+        pattern: mw-agent-*-rpm
+        path: rpms
+
+    - name: List RPMs to publish
+      run: ls -lR rpms
+
+    - name: Upload RPMs to Github Pages (yum.middleware.io)
       run: |
-        git clone https://.:${{ secrets.GHCR_TOKEN }}@github.com/middleware-labs/yum.middleware.io.git    
-        cp -r ~/build/rpmbuild/RPMS/${{ matrix.arch }}/${PACKAGE_NAME}-${RELEASE_VERSION}-${RELEASE_NUMBER}.${{ matrix.arch }}.rpm \
-        yum.middleware.io/${{ matrix.arch }}/Packages/
-       
+        set -euo pipefail
+        git clone https://.:${{ secrets.GHCR_TOKEN }}@github.com/middleware-labs/yum.middleware.io.git
+
+        # Artifacts are downloaded to rpms/mw-agent-<arch>-rpm/<file>.rpm
+        for arch in x86_64 aarch64; do
+          for rpm in rpms/mw-agent-${arch}-rpm/*.rpm; do
+            [ -f "$rpm" ] || { echo "::error::No rpm found for ${arch}"; exit 1; }
+            cp "$rpm" yum.middleware.io/${arch}/Packages/
+          done
+        done
+
         cd yum.middleware.io
         git config --global user.email "keval@middleware.io"
         git config --global user.name "bhogayatakb"
@@ -234,14 +271,7 @@ jobs:
         git fetch origin master
         git merge origin/master
         git push origin master
-    
-    - name: Release lock
-      if: ${{ github.actor != 'nektos/act' }}
-      run: flock upload.lock -c "echo Lock released"
-    - name: Delay
-      if: ${{ github.actor != 'nektos/act' }}
-      run: sleep 10
-  
+
   upload-to-release:
     needs: build
     if: ${{ github.actor != 'nektos/act' }}
