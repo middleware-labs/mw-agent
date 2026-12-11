@@ -3,6 +3,7 @@ package configupdater
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -141,46 +142,34 @@ func (c *KubeAgent) callRestartStatusAPI(ctx context.Context, first bool) error 
 		return fmt.Errorf("failed to unmarshal restart api response: %w", err)
 	}
 
+	// Each component is refreshed even if an earlier one fails: the backend clears the
+	// rollout flags once it has returned them, so a skipped component would wait for the
+	// next config change.
+	var errs []error
 	if apiResponse.Rollout.Daemonset || first {
-		c.logger.Info("redeploying mw-agent daemonset")
-		updateConfigMapErr := c.UpdateConfigMap(ctx, DaemonSet)
-		if updateConfigMapErr != nil {
-			return updateConfigMapErr
-		}
-
-		if err := c.restartKubeAgent(ctx, DaemonSet); err != nil {
-			return fmt.Errorf("error getting updated config: %w", err)
-		}
+		errs = append(errs, c.redeploy(ctx, DaemonSet))
 	}
-
 	if apiResponse.Rollout.Deployment || first {
-		c.logger.Info("redeploying mw-agent deployment")
-		updateConfigMapErr := c.UpdateConfigMap(ctx, Deployment)
-		if updateConfigMapErr != nil {
-			return updateConfigMapErr
-		}
-
-		if err := c.restartKubeAgent(ctx, Deployment); err != nil {
-			return fmt.Errorf("error restarting mw-agent: %w", err)
-		}
+		errs = append(errs, c.redeploy(ctx, Deployment))
 	}
-
 	// The event collector deployment only exists in HPA mode, where event
 	// collection is split out of the cluster agent.
 	if c.HPAMode && (apiResponse.Rollout.EventsDeployment || first) {
-		c.logger.Info("redeploying mw-agent event collector deployment",
-			zap.String("event_collector", c.EventCollectorName))
-		updateConfigMapErr := c.UpdateConfigMap(ctx, EventsDeployment)
-		if updateConfigMapErr != nil {
-			return updateConfigMapErr
-		}
-
-		if err := c.restartKubeAgent(ctx, EventsDeployment); err != nil {
-			return fmt.Errorf("error restarting mw-agent event collector: %w", err)
-		}
+		errs = append(errs, c.redeploy(ctx, EventsDeployment))
 	}
+	return errors.Join(errs...)
+}
 
-	return err
+// redeploy writes the latest config of a component to its configmap and restarts it.
+func (c *KubeAgent) redeploy(ctx context.Context, componentType ComponentType) error {
+	c.logger.Info("redeploying mw-agent component", zap.Stringer("component", componentType))
+	if err := c.UpdateConfigMap(ctx, componentType); err != nil {
+		return fmt.Errorf("error updating %s config: %w", componentType, err)
+	}
+	if err := c.restartKubeAgent(ctx, componentType); err != nil {
+		return fmt.Errorf("error restarting %s: %w", componentType, err)
+	}
+	return nil
 }
 
 // restartKubeAgent rollout restarts agent's data scraping components
@@ -303,8 +292,7 @@ func (c *KubeAgent) UpdateConfigMap(ctx context.Context, componentType Component
 	var apiYAMLConfig map[string]interface{}
 	if len(apiResponse.Config.DaemonSet) == 0 && len(apiResponse.Config.Deployment) == 0 &&
 		len(apiResponse.Config.EventsDeployment) == 0 {
-		return fmt.Errorf("failed to get valid response, config docker len: %d, config no docker len: %d",
-			len(apiResponse.Config.Docker), len(apiResponse.Config.NoDocker))
+		return fmt.Errorf("failed to get valid response: no daemonset, deployment or events_deployment config")
 	}
 
 	switch componentType {
@@ -325,101 +313,44 @@ func (c *KubeAgent) UpdateConfigMap(ctx context.Context, componentType Component
 		return fmt.Errorf("failed to marshal api data: %w", err)
 	}
 
+	name := c.DeploymentConfigMapName
 	switch componentType {
 	case DaemonSet:
-		// Retrieve the existing ConfigMap
-		existingDaemonsetConfigMap, err := c.clientset.CoreV1().ConfigMaps(c.AgentNamespaceName).Get(ctx, c.DaemonsetConfigMapName, metav1.GetOptions{})
-
-		if err != nil {
-			if k8serrors.IsNotFound(err) {
-				existingDaemonsetConfigMap, err = c.clientset.CoreV1().ConfigMaps(c.AgentNamespaceName).Create(ctx, &v1.ConfigMap{
-					ObjectMeta: metav1.ObjectMeta{
-						Name: c.DaemonsetConfigMapName,
-					},
-					Data: map[string]string{
-						"otel-config": string(yamlData),
-					},
-				}, metav1.CreateOptions{})
-				if err != nil {
-					return fmt.Errorf("failed to create daemonset configmap: %w", err)
-				}
-			} else {
-				return fmt.Errorf("failed to get daemonset configmap: %w", err)
-			}
-		} else {
-			existingDaemonsetConfigMap.Data["otel-config"] = string(yamlData)
-		}
-
-		// Update the ConfigMap
-		updatedConfigMap, err := c.clientset.CoreV1().ConfigMaps(c.AgentNamespaceName).Update(ctx, existingDaemonsetConfigMap, metav1.UpdateOptions{})
-		if err != nil {
-			return fmt.Errorf("failed to update daemonset configmap: %w", err)
-		}
-
-		c.logger.Info("Daemonset configmap updated successfully ", zap.String("configmap", updatedConfigMap.Name))
-	case Deployment:
-		// Retrieve the existing ConfigMap
-		existingDeploymentConfigMap, err := c.clientset.CoreV1().ConfigMaps(c.AgentNamespaceName).Get(ctx, c.DeploymentConfigMapName, metav1.GetOptions{})
-		if err != nil {
-			if k8serrors.IsNotFound(err) {
-				existingDeploymentConfigMap, err = c.clientset.CoreV1().ConfigMaps(c.AgentNamespaceName).Create(ctx, &v1.ConfigMap{
-					ObjectMeta: metav1.ObjectMeta{
-						Name: c.DeploymentConfigMapName,
-					},
-					Data: map[string]string{
-						"otel-config": string(yamlData),
-					},
-				}, metav1.CreateOptions{})
-				if err != nil {
-					return fmt.Errorf("failed to create deployment configmap: %w", err)
-				}
-			} else {
-				return fmt.Errorf("failed to get deployment configmap: %w", err)
-			}
-		} else {
-			existingDeploymentConfigMap.Data["otel-config"] = string(yamlData)
-		}
-
-		// Update the ConfigMap
-		updatedDeploymentConfigMap, err := c.clientset.CoreV1().ConfigMaps(c.AgentNamespaceName).Update(ctx, existingDeploymentConfigMap, metav1.UpdateOptions{})
-		if err != nil || updatedDeploymentConfigMap == nil {
-			return fmt.Errorf("failed to update deployment configmap: %w", err)
-		}
-
-		c.logger.Info("Deployment configmap updated successfully", zap.String("configmap", updatedDeploymentConfigMap.Name))
-
+		name = c.DaemonsetConfigMapName
 	case EventsDeployment:
-		// Retrieve the existing ConfigMap
-		existingEventCollectorConfigMap, err := c.clientset.CoreV1().ConfigMaps(c.AgentNamespaceName).Get(ctx, c.EventCollectorConfigMapName, metav1.GetOptions{})
-		if err != nil {
-			if k8serrors.IsNotFound(err) {
-				existingEventCollectorConfigMap, err = c.clientset.CoreV1().ConfigMaps(c.AgentNamespaceName).Create(ctx, &v1.ConfigMap{
-					ObjectMeta: metav1.ObjectMeta{
-						Name: c.EventCollectorConfigMapName,
-					},
-					Data: map[string]string{
-						"otel-config": string(yamlData),
-					},
-				}, metav1.CreateOptions{})
-				if err != nil {
-					return fmt.Errorf("failed to create event collector configmap: %w", err)
-				}
-			} else {
-				return fmt.Errorf("failed to get event collector configmap: %w", err)
-			}
-		} else {
-			existingEventCollectorConfigMap.Data["otel-config"] = string(yamlData)
-		}
+		name = c.EventCollectorConfigMapName
+	}
+	return c.writeConfigMap(ctx, name, string(yamlData))
+}
 
-		// Update the ConfigMap
-		updatedEventCollectorConfigMap, err := c.clientset.CoreV1().ConfigMaps(c.AgentNamespaceName).Update(ctx, existingEventCollectorConfigMap, metav1.UpdateOptions{})
+// writeConfigMap sets the otel-config key of a configmap, creating the configmap if missing.
+func (c *KubeAgent) writeConfigMap(ctx context.Context, name, otelConfig string) error {
+	configMaps := c.clientset.CoreV1().ConfigMaps(c.AgentNamespaceName)
+	configMap, err := configMaps.Get(ctx, name, metav1.GetOptions{})
+	if k8serrors.IsNotFound(err) {
+		_, err = configMaps.Create(ctx, &v1.ConfigMap{
+			ObjectMeta: metav1.ObjectMeta{Name: name},
+			Data:       map[string]string{"otel-config": otelConfig},
+		}, metav1.CreateOptions{})
 		if err != nil {
-			return fmt.Errorf("failed to update event collector configmap: %w", err)
+			return fmt.Errorf("failed to create configmap %s: %w", name, err)
 		}
-
-		c.logger.Info("Event collector configmap updated successfully", zap.String("configmap", updatedEventCollectorConfigMap.Name))
+		c.logger.Info("configmap created", zap.String("configmap", name))
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("failed to get configmap %s: %w", name, err)
 	}
 
+	// a configmap created with no data has a nil Data map
+	if configMap.Data == nil {
+		configMap.Data = map[string]string{}
+	}
+	configMap.Data["otel-config"] = otelConfig
+	if _, err := configMaps.Update(ctx, configMap, metav1.UpdateOptions{}); err != nil {
+		return fmt.Errorf("failed to update configmap %s: %w", name, err)
+	}
+	c.logger.Info("configmap updated", zap.String("configmap", name))
 	return nil
 }
 

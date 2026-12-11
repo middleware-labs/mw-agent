@@ -213,6 +213,75 @@ func TestCallRestartStatusAPIHPAMode(t *testing.T) {
 	assert.Empty(t, deployment.Spec.Template.ObjectMeta.Labels[Timestamp])
 }
 
+// A component that fails must not stop the others from being refreshed, and a
+// configmap that exists with no data must be filled in instead of panicking.
+func TestCallRestartStatusAPIRefreshesEveryComponent(t *testing.T) {
+	ctx := context.Background()
+
+	fakeClientset := fake.NewSimpleClientset()
+	// no daemonset exists, so restarting it fails
+	for _, name := range []string{"test-deployment", "test-event-collector"} {
+		_, err := fakeClientset.AppsV1().Deployments("test-namespace").Create(ctx, &appsv1.Deployment{
+			ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: "test-namespace"},
+		}, metav1.CreateOptions{})
+		assert.NoError(t, err)
+	}
+	for _, name := range []string{"test-daemonset-config", "test-deployment-config", "test-events-config"} {
+		_, err := fakeClientset.CoreV1().ConfigMaps("test-namespace").Create(ctx, &corev1.ConfigMap{
+			ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: "test-namespace"},
+		}, metav1.CreateOptions{})
+		assert.NoError(t, err)
+	}
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Query().Get("component_type") == "" {
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"status": true})
+			return
+		}
+		config := map[string]interface{}{"receivers": map[string]interface{}{}}
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+			"status": true,
+			"config": map[string]interface{}{
+				"daemonset": config, "deployment": config, "events_deployment": config,
+			},
+		})
+	}))
+	defer server.Close()
+
+	c := &KubeAgent{
+		BaseConfig: BaseConfig{
+			APIURLForConfigCheck:        server.URL,
+			APIKey:                      "apikey",
+			ClusterName:                 "cluster",
+			AgentNamespaceName:          "test-namespace",
+			DaemonsetName:               "test-daemonset",
+			DaemonsetConfigMapName:      "test-daemonset-config",
+			DeploymentName:              "test-deployment",
+			DeploymentConfigMapName:     "test-deployment-config",
+			HPAMode:                     true,
+			EventCollectorName:          "test-event-collector",
+			EventCollectorConfigMapName: "test-events-config",
+		},
+		clientset: fakeClientset,
+		logger:    zap.NewNop(),
+	}
+
+	err := c.callRestartStatusAPI(ctx, true)
+	assert.ErrorContains(t, err, "error restarting daemonset")
+
+	for _, name := range []string{"test-daemonset-config", "test-deployment-config", "test-events-config"} {
+		cm, err := fakeClientset.CoreV1().ConfigMaps("test-namespace").Get(ctx, name, metav1.GetOptions{})
+		assert.NoError(t, err)
+		assert.Contains(t, cm.Data["otel-config"], "receivers", name)
+	}
+	for _, name := range []string{"test-deployment", "test-event-collector"} {
+		deployment, err := fakeClientset.AppsV1().Deployments("test-namespace").Get(ctx, name, metav1.GetOptions{})
+		assert.NoError(t, err)
+		assert.NotEmpty(t, deployment.Spec.Template.ObjectMeta.Labels[Timestamp], name)
+	}
+}
+
 // When HPA mode is off, the event collector must never be touched even if the
 // backend reports an events_deployment rollout.
 func TestCallRestartStatusAPINoHPAMode(t *testing.T) {
