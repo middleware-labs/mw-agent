@@ -1,11 +1,14 @@
 # Generate OBI's eBPF files (*_bpfel.go, *_bpfel.o) in the .obi-src submodule.
+# It generates both amd64 and arm64, so it runs once, on the build platform.
 # The image version must match GEN_IMG in .obi-src/Makefile.
-FROM ghcr.io/open-telemetry/obi-generator:0.2.18 AS bpf-generator
+FROM --platform=$BUILDPLATFORM ghcr.io/open-telemetry/obi-generator:0.2.18 AS bpf-generator
 WORKDIR /src/.obi-src
 COPY .obi-src .
 RUN /generate.sh
 
-FROM golang:1.26.0 AS build
+# Build stage. It runs on the build machine's own platform and Go cross-compiles for the
+# target, so a multi-platform build does not compile under QEMU emulation (slow for arm64).
+FROM --platform=$BUILDPLATFORM golang:1.26.0 AS build
 RUN apt-get update && apt-get install -y ca-certificates openssl git openssh-client
 
 RUN update-ca-certificates
@@ -20,7 +23,10 @@ ENV GOPATH=/
 RUN git config --global url."https://${GITHUB_TOKEN}:x-oauth-basic@github.com/".insteadOf "https://github.com/"
 
 RUN GOPRIVATE=github.com/middleware-labs go mod tidy
-RUN CGO_ENABLED=0 go build -ldflags "-s -w -X main.agentVersion=${AGENT_VERSION}" -o /tmp/mw-agent cmd/host-agent/main.go
+# Declared here so every step above is shared by all target platforms.
+ARG TARGETOS
+ARG TARGETARCH
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -ldflags "-s -w -X main.agentVersion=${AGENT_VERSION}" -o /tmp/mw-agent cmd/host-agent/main.go
 
 FROM busybox:glibc AS prod
 RUN mkdir -p /var/log
