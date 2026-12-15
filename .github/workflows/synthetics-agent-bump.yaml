@@ -44,11 +44,14 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "branch=deps/synthetics-agent-$VERSION" >> "$GITHUB_OUTPUT"
 
+      # go.mod replaces go.opentelemetry.io/obi with the .obi-src submodule, so
+      # `go get` and `go mod tidy` fail without it ("reading .obi-src/go.mod").
       - name: Checkout
         uses: actions/checkout@v4
         with:
           ref: master
           token: ${{ secrets.RELEASE_CHAIN_TOKEN }}
+          submodules: 'recursive'
 
       - name: Skip if a PR for this version already exists
         id: existing
@@ -106,6 +109,13 @@ jobs:
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
+
+      # OBI's eBPF files are not committed in the .obi-src submodule, and the
+      # Linux host agent doesn't compile without them, so generate them first
+      # as the release workflows do.
+      - name: Generate OBI eBPF files
+        if: steps.bump.outputs.changed == 'true'
+        run: make generate-obi
 
       # Everything that embeds the synthetics worker: both k8s images and the host agent.
       - name: Build affected binaries
