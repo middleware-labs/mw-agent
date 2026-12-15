@@ -150,6 +150,13 @@ func NewKubeAgent(cfg KubeConfig, opts ...KubeOptions) *KubeAgent {
 		fmt.Println("Error in setting processor.k8sattributes.ShareProcessorBetweenPipelines feature gate:", err)
 	}
 
+	// Profiles pipelines are rejected without this gate (Alpha). It only allows them; the
+	// backend config adds one when continuous profiling is enabled.
+	err = registry.Set("service.profilesSupport", true)
+	if err != nil {
+		fmt.Println("Error in setting service.profilesSupport feature gate:", err)
+	}
+
 	if agent.logger == nil {
 		agent.logger, _ = zap.NewProduction()
 	}
@@ -414,6 +421,9 @@ func (c *KubeAgentMonitor) UpdateConfigMap(ctx context.Context, componentType Co
 
 	if c.EnableCloudNetworkMonitoring {
 		params.Add("enable_cloud_network_monitoring", "true")
+	}
+	if c.EnableContinuousProfiling {
+		params.Add("enable_continuous_profiling", "true")
 	}
 
 	// Add Query Parameters to the URL

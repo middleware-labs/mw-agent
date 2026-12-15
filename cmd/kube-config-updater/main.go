@@ -132,6 +132,14 @@ func getFlags(cfg *configupdater.BaseConfig) []cli.Flag {
 			DefaultText: "false",
 			Value:       false,
 		}),
+		altsrc.NewBoolFlag(&cli.BoolFlag{
+			Name:        "agent-features.continuous-profiling",
+			Usage:       "Enable continuous profiling with the eBPF profiler receiver (OTLP profiles). Linux only; needs root.",
+			EnvVars:     []string{"MW_AGENT_FEATURES_CONTINUOUS_PROFILING"},
+			Destination: &cfg.EnableContinuousProfiling,
+			DefaultText: "false",
+			Value:       false,
+		}),
 	}
 }
 

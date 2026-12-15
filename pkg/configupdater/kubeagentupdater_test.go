@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"testing"
 	"time"
 
@@ -454,4 +455,28 @@ func TestRolloutRestartRetriesOnConflict(t *testing.T) {
 		assert.NotEmpty(t, deployment.Spec.Template.Labels[Timestamp], name)
 	}
 	assert.Equal(t, map[string]int{"ds": 2, "cluster-agent": 2, "event-collector": 2}, conflicts)
+}
+
+// The eBPF feature flags reach the backend as ingestion-rules query params.
+func TestEbpfFeatureParams(t *testing.T) {
+	for _, enabled := range []bool{false, true} {
+		var got url.Values
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			got = r.URL.Query()
+			w.WriteHeader(http.StatusInternalServerError)
+		}))
+
+		cfg := BaseConfig{
+			APIKey: "k", APIURLForConfigCheck: srv.URL, ConfigCheckInterval: "1s",
+			EnableCloudNetworkMonitoring: enabled, EnableContinuousProfiling: enabled,
+		}
+		agent, err := NewKubeAgent(cfg, "0.0.1", fake.NewClientset(), zap.NewNop())
+		assert.NoError(t, err)
+		assert.Error(t, agent.UpdateConfigMap(context.Background(), DaemonSet))
+		srv.Close()
+
+		param := map[bool]string{false: "", true: "true"}[enabled]
+		assert.Equal(t, param, got.Get("enable_cloud_network_monitoring"))
+		assert.Equal(t, param, got.Get("enable_continuous_profiling"))
+	}
 }
