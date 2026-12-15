@@ -128,8 +128,8 @@ jobs:
           file: ${{ matrix.agent.dockerfile }}
           push: true
           platforms: ${{ env.PLATFORMS }}
-          cache-from: type=gha,scope=${{ matrix.agent.name }}
-          cache-to: type=gha,scope=${{ matrix.agent.name }},mode=max
+          # No GitHub Actions layer cache: a cache saved by one release tag can't be read by the
+          # next one, and uploading it took 18 of the 41 minutes of the 2.0.4 kube-agent build.
           secrets: |
             GITHUB_TOKEN=${{ secrets.GHCR_TOKEN }}
           build-args: |

@@ -173,10 +173,8 @@ jobs:
           file: Dockerfiles/DockerfileKube.base
           push: true
           platforms: ${{ needs.prepare.outputs.platforms }}
-          cache-from: type=gha,scope=${{ matrix.agent.name }}
-          # ignore-error: a cache save must never fail a release. On the PR-merged
-          # event the cache token is read-only ("token has no writable scopes").
-          cache-to: type=gha,scope=${{ matrix.agent.name }},mode=max,ignore-error=true
+          # No GitHub Actions layer cache: on the PR-merged event the cache token is read-only,
+          # so each build spent 3-4 minutes preparing a cache that GitHub refused to save.
           secrets: |
             GITHUB_TOKEN=${{ secrets.GHCR_TOKEN }}
           build-args: |
