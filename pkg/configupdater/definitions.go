@@ -64,10 +64,11 @@ func (p InfraPlatform) String() string {
 }
 
 type configType struct {
-	Docker     map[string]interface{} `json:"docker"`
-	NoDocker   map[string]interface{} `json:"nodocker"`
-	Deployment map[string]interface{} `json:"deployment"`
-	DaemonSet  map[string]interface{} `json:"daemonset"`
+	Docker           map[string]interface{} `json:"docker"`
+	NoDocker         map[string]interface{} `json:"nodocker"`
+	Deployment       map[string]interface{} `json:"deployment"`
+	DaemonSet        map[string]interface{} `json:"daemonset"`
+	EventsDeployment map[string]interface{} `json:"events_deployment"`
 }
 
 var (
@@ -111,6 +112,10 @@ type apiResponseForYAML struct {
 type rollout struct {
 	Deployment bool `json:"deployment"`
 	Daemonset  bool `json:"daemonset"`
+	// EventsDeployment is only sent by the backend when the updater
+	// queries with hpa_mode=true, where event collection runs in a
+	// dedicated deployment separate from the cluster agent.
+	EventsDeployment bool `json:"events_deployment"`
 }
 
 type apiResponseForRestart struct {
@@ -145,6 +150,11 @@ func (c BaseConfig) String() string {
 	s += fmt.Sprintf("daemonset-configmap-name: %s, ", c.DaemonsetConfigMapName)
 	s += fmt.Sprintf("deployment-name: %s, ", c.DeploymentName)
 	s += fmt.Sprintf("deployment-configmap-name: %s, ", c.DeploymentConfigMapName)
+	s += fmt.Sprintf("hpa-mode: %t, ", c.HPAMode)
+	if c.HPAMode {
+		s += fmt.Sprintf("event-collector-name: %s, ", c.EventCollectorName)
+		s += fmt.Sprintf("event-collector-configmap-name: %s, ", c.EventCollectorConfigMapName)
+	}
 	return s
 }
 
@@ -162,6 +172,13 @@ type BaseConfig struct {
 	ClusterName                  string
 	EnableDataDogReceiver        bool
 	EnableCloudNetworkMonitoring bool
+	// HPAMode indicates that the agent components are split between the
+	// cluster agent and a dedicated event collector deployment.
+	HPAMode bool
+	// EventCollectorName and EventCollectorConfigMapName are only used
+	// when HPAMode is enabled.
+	EventCollectorName          string
+	EventCollectorConfigMapName string
 }
 
 // KubeConfig stores configuration for all the host agent

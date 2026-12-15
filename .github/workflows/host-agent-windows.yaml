@@ -67,7 +67,7 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@v4
       with:
-        go-version: 1.26.0
+        go-version: 1.26.11
 
     - name: Set up Git credentials for Go
       run: |
@@ -226,4 +226,21 @@ jobs:
         TARBALL="mw-agent-${VERSION}-windows-amd64.tar.gz"
         gh release upload "$VERSION" "./artifacts/$TARBALL" --clobber --repo ${{ github.repository }}
         (cd artifacts && sha256sum "$TARBALL") > windows-checksums.txt
+
+        # Checksum and SBOMs of the installer and the tarball. generate-sbom.sh
+        # unpacks the NSIS installer with 7z.
+        command -v 7z >/dev/null || { sudo apt-get update && sudo apt-get install -y p7zip-full; }
+        INSTALLER=$(find ./artifacts -maxdepth 1 -type f -name "*.exe" | head -n 1)
+        if [ -n "$INSTALLER" ]; then
+          (cd artifacts && sha256sum "$(basename "$INSTALLER")") >> windows-checksums.txt
+        fi
+        for artifact in $INSTALLER "./artifacts/$TARBALL"; do
+          SBOMS=$(package-tooling/generate-sbom.sh "$artifact" "$VERSION" sboms)
+          for sbom in $SBOMS; do
+            (cd sboms && sha256sum "$(basename "$sbom")") >> windows-checksums.txt
+            gh release upload "$VERSION" "$sbom" --clobber --repo ${{ github.repository }}
+          done
+        done
+
+        cat windows-checksums.txt
         package-tooling/merge-release-checksums.sh "$VERSION" ${{ github.repository }} windows-checksums.txt

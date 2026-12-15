@@ -114,7 +114,7 @@ jobs:
       if: ${{ github.actor != 'nektos/act' }}
       uses: actions/setup-go@v5
       with:
-        go-version: 1.26.0
+        go-version: 1.26.11
         # setup-go's built-in cache keys on the runner arch, not GOARCH, so both
         # matrix jobs would fight over one key. The step below caches per GOARCH.
         cache: false
@@ -275,6 +275,9 @@ jobs:
 
     # Reference : https://www.aptly.info/doc/
     - name: Add DEBs to MW APT Repo
+      env:
+        SIGNING_KEY: ${{ secrets.MW_PACKAGE_SIGNING_KEY }}
+        SIGNING_PASSPHRASE: ${{ secrets.MW_PACKAGE_SIGNING_PASSPHRASE }}
       run: |
         echo "=== Disk space before APT repo operations ==="
         df -h /
@@ -298,8 +301,11 @@ jobs:
         
         cd ..
         
-        gpg --import apt.middleware.io/gpg-keys/mw-agent-apt-private.key
-        gpg --import apt.middleware.io/gpg-keys/mw-agent-apt-public.key
+        if [ -z "$SIGNING_KEY" ]; then
+          echo "::error::The MW_PACKAGE_SIGNING_KEY secret is not set."
+          exit 1
+        fi
+        printf '%s\n' "$SIGNING_KEY" | gpg --batch --import
         
         # Configure aptly to use the cloned repo directory directly (avoids copying)
         APTLY_HOME=$(pwd)/apt.middleware.io
@@ -319,7 +325,15 @@ jobs:
         gpg --list-secret-keys
         
         ls -l $APTLY_HOME/pool
-        aptly publish update -force-overwrite stable
+        if [ -n "${SIGNING_PASSPHRASE:-}" ]; then
+          PASSPHRASE_FILE=$(mktemp)
+          chmod 600 "$PASSPHRASE_FILE"
+          printf '%s' "$SIGNING_PASSPHRASE" > "$PASSPHRASE_FILE"
+          aptly publish update -batch -passphrase-file="$PASSPHRASE_FILE" -force-overwrite stable
+          rm -f "$PASSPHRASE_FILE"
+        else
+          aptly publish update -force-overwrite stable
+        fi
         
         echo "=== Disk space after aptly publish ==="
         df -h /
@@ -382,7 +396,18 @@ jobs:
         # Initialize Checksum file
         CHECKSUM_FILE="checksums.txt"
         touch "$CHECKSUM_FILE"
-        
+
+        # Uploads the SPDX and CycloneDX SBOMs of an artifact and adds them to
+        # the checksums file.
+        publish_sboms() {
+          local sboms
+          sboms=$(package-tooling/generate-sbom.sh "$1" "$VERSION" sboms)
+          for sbom in $sboms; do
+            (cd sboms && sha256sum "$(basename "$sbom")") >> "$CHECKSUM_FILE"
+            gh release upload "$VERSION" "$sbom" --clobber --repo ${{ github.repository }}
+          done
+        }
+
         # Debug info
         echo "VERSION: $VERSION"
         echo "Artifacts directory content:"
@@ -405,6 +430,7 @@ jobs:
             DEB_BASENAME=$(basename "$FILE")
             sha256sum "$FILE" | awk -v name="$DEB_BASENAME" '{print $1 "  " name}' >> "$CHECKSUM_FILE"
             gh release upload "$VERSION" "$FILE" --clobber --repo ${{ github.repository }}
+            publish_sboms "$FILE"
           else
             echo "Error: no .deb found for ${arch}"
           fi
@@ -436,7 +462,8 @@ jobs:
             
             echo "Uploading: mw-agent-${VERSION}-${arch}.tar.gz"
             gh release upload "$VERSION" "mw-agent-${VERSION}-${arch}.tar.gz" --clobber --repo ${{ github.repository }}
-            
+            publish_sboms "$TARBALL_NAME"
+
             # Cleanup
             rm -rf "$TARBALL_DIR"
           else
@@ -447,8 +474,8 @@ jobs:
         echo ""
         echo "Upload complete! Release assets:"
         for arch in $ARCHES; do
-          echo "  - mw-agent_${VERSION}_${arch}.deb"
-          echo "  - mw-agent-${VERSION}-${arch}.tar.gz"
+          echo "  - mw-agent_${VERSION}_${arch}.deb (+ .spdx.json, .cdx.json)"
+          echo "  - mw-agent-${VERSION}-${arch}.tar.gz (+ .spdx.json, .cdx.json)"
         done
 
         if [ -s "$CHECKSUM_FILE" ]; then

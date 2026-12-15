@@ -3,6 +3,7 @@ package configupdater
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -15,6 +16,7 @@ import (
 	k8serrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
+	"k8s.io/client-go/util/retry"
 )
 
 const Timestamp string = "timestamp"
@@ -24,6 +26,9 @@ type ComponentType int
 const (
 	Deployment ComponentType = iota
 	DaemonSet
+	// EventsDeployment is the dedicated event collector deployment that
+	// only exists when the agent is installed in HPA mode.
+	EventsDeployment
 )
 
 func (d ComponentType) String() string {
@@ -32,6 +37,8 @@ func (d ComponentType) String() string {
 		return "deployment"
 	case DaemonSet:
 		return "daemonset"
+	case EventsDeployment:
+		return "events_deployment"
 	}
 	return "unknown"
 }
@@ -106,6 +113,9 @@ func (c *KubeAgent) callRestartStatusAPI(ctx context.Context, first bool) error 
 	params.Add("host_id", c.ClusterName)
 	params.Add("cluster", c.ClusterName)
 	params.Add("agent_version", c.version)
+	if c.HPAMode {
+		params.Add("hpa_mode", "true")
+	}
 
 	// Add Query Parameters to the URL
 	baseURL.RawQuery = params.Encode() // Escape Query Parameters
@@ -132,31 +142,34 @@ func (c *KubeAgent) callRestartStatusAPI(ctx context.Context, first bool) error 
 		return fmt.Errorf("failed to unmarshal restart api response: %w", err)
 	}
 
+	// Each component is refreshed even if an earlier one fails: the backend clears the
+	// rollout flags once it has returned them, so a skipped component would wait for the
+	// next config change.
+	var errs []error
 	if apiResponse.Rollout.Daemonset || first {
-		c.logger.Info("redeploying mw-agent daemonset")
-		updateConfigMapErr := c.UpdateConfigMap(ctx, DaemonSet)
-		if updateConfigMapErr != nil {
-			return updateConfigMapErr
-		}
-
-		if err := c.restartKubeAgent(ctx, DaemonSet); err != nil {
-			return fmt.Errorf("error getting updated config: %w", err)
-		}
+		errs = append(errs, c.redeploy(ctx, DaemonSet))
 	}
-
 	if apiResponse.Rollout.Deployment || first {
-		c.logger.Info("redeploying mw-agent deployment")
-		updateConfigMapErr := c.UpdateConfigMap(ctx, Deployment)
-		if updateConfigMapErr != nil {
-			return updateConfigMapErr
-		}
-
-		if err := c.restartKubeAgent(ctx, Deployment); err != nil {
-			return fmt.Errorf("error restarting mw-agent: %w", err)
-		}
+		errs = append(errs, c.redeploy(ctx, Deployment))
 	}
+	// The event collector deployment only exists in HPA mode, where event
+	// collection is split out of the cluster agent.
+	if c.HPAMode && (apiResponse.Rollout.EventsDeployment || first) {
+		errs = append(errs, c.redeploy(ctx, EventsDeployment))
+	}
+	return errors.Join(errs...)
+}
 
-	return err
+// redeploy writes the latest config of a component to its configmap and restarts it.
+func (c *KubeAgent) redeploy(ctx context.Context, componentType ComponentType) error {
+	c.logger.Info("redeploying mw-agent component", zap.Stringer("component", componentType))
+	if err := c.UpdateConfigMap(ctx, componentType); err != nil {
+		return fmt.Errorf("error updating %s config: %w", componentType, err)
+	}
+	if err := c.restartKubeAgent(ctx, componentType); err != nil {
+		return fmt.Errorf("error restarting %s: %w", componentType, err)
+	}
+	return nil
 }
 
 // restartKubeAgent rollout restarts agent's data scraping components
@@ -167,6 +180,15 @@ func (c *KubeAgent) restartKubeAgent(ctx context.Context, componentType Componen
 // rolloutRestart reloads the k8s components
 // based on component type
 func (c *KubeAgent) rolloutRestart(ctx context.Context, componentType ComponentType) error {
+	// Get and Update are retried on a conflict: a helm upgrade or a controller can change
+	// the object between the two calls, and a failed restart is not asked for again.
+	return retry.RetryOnConflict(retry.DefaultRetry, func() error {
+		return c.restartOnce(ctx, componentType)
+	})
+}
+
+func (c *KubeAgent) restartOnce(ctx context.Context, componentType ComponentType) error {
+	timestamp := fmt.Sprintf("%d", metav1.Now().Unix())
 
 	switch componentType {
 	case DaemonSet:
@@ -174,26 +196,32 @@ func (c *KubeAgent) rolloutRestart(ctx context.Context, componentType ComponentT
 		if err != nil {
 			return err
 		}
-
-		daemonSet.Spec.Template.ObjectMeta.Labels[Timestamp] = fmt.Sprintf("%d", metav1.Now().Unix())
+		setTemplateLabel(&daemonSet.Spec.Template.ObjectMeta, timestamp)
 		_, err = c.clientset.AppsV1().DaemonSets(c.AgentNamespaceName).Update(ctx, daemonSet, metav1.UpdateOptions{})
+		return err
+
+	case Deployment, EventsDeployment:
+		name := c.DeploymentName
+		if componentType == EventsDeployment {
+			name = c.EventCollectorName
+		}
+		deployment, err := c.clientset.AppsV1().Deployments(c.AgentNamespaceName).Get(ctx, name, metav1.GetOptions{})
 		if err != nil {
 			return err
 		}
-
-	case Deployment:
-		deployment, err := c.clientset.AppsV1().Deployments(c.AgentNamespaceName).Get(ctx, c.DeploymentName, metav1.GetOptions{})
-		if err != nil {
-			return err
-		}
-
-		deployment.Spec.Template.ObjectMeta.Labels[Timestamp] = fmt.Sprintf("%d", metav1.Now().Unix())
+		setTemplateLabel(&deployment.Spec.Template.ObjectMeta, timestamp)
 		_, err = c.clientset.AppsV1().Deployments(c.AgentNamespaceName).Update(ctx, deployment, metav1.UpdateOptions{})
-		if err != nil {
-			return err
-		}
+		return err
 	}
 	return nil
+}
+
+// setTemplateLabel changes the pod template so the controller rolls the pods.
+func setTemplateLabel(meta *metav1.ObjectMeta, timestamp string) {
+	if meta.Labels == nil {
+		meta.Labels = map[string]string{}
+	}
+	meta.Labels[Timestamp] = timestamp
 }
 
 // updateConfigMap gets the latest configmap from Middleware backend and updates the k8s configmap
@@ -219,6 +247,9 @@ func (c *KubeAgent) UpdateConfigMap(ctx context.Context, componentType Component
 
 	if c.BaseConfig.EnableCloudNetworkMonitoring {
 		params.Add("enable_cloud_network_monitoring", "true")
+	}
+	if c.HPAMode {
+		params.Add("hpa_mode", "true")
 	}
 
 	// Add Query Parameters to the URL
@@ -259,14 +290,22 @@ func (c *KubeAgent) UpdateConfigMap(ctx context.Context, componentType Component
 	}
 
 	var apiYAMLConfig map[string]interface{}
-	if len(apiResponse.Config.DaemonSet) == 0 && len(apiResponse.Config.Deployment) == 0 {
-		return fmt.Errorf("failed to get valid response, config docker len: %d, config no docker len: %d",
-			len(apiResponse.Config.Docker), len(apiResponse.Config.NoDocker))
+	if len(apiResponse.Config.DaemonSet) == 0 && len(apiResponse.Config.Deployment) == 0 &&
+		len(apiResponse.Config.EventsDeployment) == 0 {
+		return fmt.Errorf("failed to get valid response: no daemonset, deployment or events_deployment config")
 	}
 
-	apiYAMLConfig = apiResponse.Config.Deployment
-	if componentType == DaemonSet {
+	switch componentType {
+	case DaemonSet:
 		apiYAMLConfig = apiResponse.Config.DaemonSet
+	case EventsDeployment:
+		apiYAMLConfig = apiResponse.Config.EventsDeployment
+	default:
+		apiYAMLConfig = apiResponse.Config.Deployment
+	}
+
+	if len(apiYAMLConfig) == 0 {
+		return fmt.Errorf("empty config returned for component type %s", componentType)
 	}
 
 	yamlData, err := yaml.Marshal(apiYAMLConfig)
@@ -274,70 +313,44 @@ func (c *KubeAgent) UpdateConfigMap(ctx context.Context, componentType Component
 		return fmt.Errorf("failed to marshal api data: %w", err)
 	}
 
+	name := c.DeploymentConfigMapName
 	switch componentType {
 	case DaemonSet:
-		// Retrieve the existing ConfigMap
-		existingDaemonsetConfigMap, err := c.clientset.CoreV1().ConfigMaps(c.AgentNamespaceName).Get(ctx, c.DaemonsetConfigMapName, metav1.GetOptions{})
+		name = c.DaemonsetConfigMapName
+	case EventsDeployment:
+		name = c.EventCollectorConfigMapName
+	}
+	return c.writeConfigMap(ctx, name, string(yamlData))
+}
 
+// writeConfigMap sets the otel-config key of a configmap, creating the configmap if missing.
+func (c *KubeAgent) writeConfigMap(ctx context.Context, name, otelConfig string) error {
+	configMaps := c.clientset.CoreV1().ConfigMaps(c.AgentNamespaceName)
+	configMap, err := configMaps.Get(ctx, name, metav1.GetOptions{})
+	if k8serrors.IsNotFound(err) {
+		_, err = configMaps.Create(ctx, &v1.ConfigMap{
+			ObjectMeta: metav1.ObjectMeta{Name: name},
+			Data:       map[string]string{"otel-config": otelConfig},
+		}, metav1.CreateOptions{})
 		if err != nil {
-			if k8serrors.IsNotFound(err) {
-				existingDaemonsetConfigMap, err = c.clientset.CoreV1().ConfigMaps(c.AgentNamespaceName).Create(ctx, &v1.ConfigMap{
-					ObjectMeta: metav1.ObjectMeta{
-						Name: c.DaemonsetConfigMapName,
-					},
-					Data: map[string]string{
-						"otel-config": string(yamlData),
-					},
-				}, metav1.CreateOptions{})
-				if err != nil {
-					return fmt.Errorf("failed to create daemonset configmap: %w", err)
-				}
-			} else {
-				return fmt.Errorf("failed to get daemonset configmap: %w", err)
-			}
-		} else {
-			existingDaemonsetConfigMap.Data["otel-config"] = string(yamlData)
+			return fmt.Errorf("failed to create configmap %s: %w", name, err)
 		}
-
-		// Update the ConfigMap
-		updatedConfigMap, err := c.clientset.CoreV1().ConfigMaps(c.AgentNamespaceName).Update(ctx, existingDaemonsetConfigMap, metav1.UpdateOptions{})
-		if err != nil {
-			return fmt.Errorf("failed to update daemonset configmap: %w", err)
-		}
-
-		c.logger.Info("Daemonset configmap updated successfully ", zap.String("configmap", updatedConfigMap.Name))
-	case Deployment:
-		// Retrieve the existing ConfigMap
-		existingDeploymentConfigMap, err := c.clientset.CoreV1().ConfigMaps(c.AgentNamespaceName).Get(ctx, c.DeploymentConfigMapName, metav1.GetOptions{})
-		if err != nil {
-			if k8serrors.IsNotFound(err) {
-				existingDeploymentConfigMap, err = c.clientset.CoreV1().ConfigMaps(c.AgentNamespaceName).Create(ctx, &v1.ConfigMap{
-					ObjectMeta: metav1.ObjectMeta{
-						Name: c.DeploymentConfigMapName,
-					},
-					Data: map[string]string{
-						"otel-config": string(yamlData),
-					},
-				}, metav1.CreateOptions{})
-				if err != nil {
-					return fmt.Errorf("failed to create deployment configmap: %w", err)
-				}
-			} else {
-				return fmt.Errorf("failed to get deployment configmap: %w", err)
-			}
-		} else {
-			existingDeploymentConfigMap.Data["otel-config"] = string(yamlData)
-		}
-
-		// Update the ConfigMap
-		updatedDeploymentConfigMap, err := c.clientset.CoreV1().ConfigMaps(c.AgentNamespaceName).Update(ctx, existingDeploymentConfigMap, metav1.UpdateOptions{})
-		if err != nil || updatedDeploymentConfigMap == nil {
-			return fmt.Errorf("failed to update deployment configmap: %w", err)
-		}
-
-		c.logger.Info("Deployment configmap updated successfully", zap.String("configmap", updatedDeploymentConfigMap.Name))
+		c.logger.Info("configmap created", zap.String("configmap", name))
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("failed to get configmap %s: %w", name, err)
 	}
 
+	// a configmap created with no data has a nil Data map
+	if configMap.Data == nil {
+		configMap.Data = map[string]string{}
+	}
+	configMap.Data["otel-config"] = otelConfig
+	if _, err := configMaps.Update(ctx, configMap, metav1.UpdateOptions{}); err != nil {
+		return fmt.Errorf("failed to update configmap %s: %w", name, err)
+	}
+	c.logger.Info("configmap updated", zap.String("configmap", name))
 	return nil
 }
 
