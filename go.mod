@@ -18,21 +18,21 @@ replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/kubel
 
 replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/k8sclusterreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/k8sclusterreceiver v0.91.1-0.20261208052720-b04697663551
 
-replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mongodbreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/mwmongodbreceiver v0.0.0-20261112055836-5a01843f508c
+replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mongodbreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/mongodbreceiver v0.91.1-0.20261221121616-a5e26b69f105
 
-replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/postgresqlreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/mwpostgresqlreceiver v0.0.0-20261112055836-5a01843f508c
+replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/postgresqlreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/mwpostgresqlreceiver v0.0.0-20261221121616-a5e26b69f105
 
-replace github.com/open-telemetry/opentelemetry-collector-contrib/internal/sqlquery => github.com/middleware-labs/opentelemetry-collector-contrib/internal/sqlquery v0.0.0-20261112055836-5a01843f508c
+replace github.com/open-telemetry/opentelemetry-collector-contrib/internal/sqlquery => github.com/middleware-labs/opentelemetry-collector-contrib/internal/sqlquery v0.0.0-20261221121616-a5e26b69f105
 
 replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/kafkametricsreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/kafkametricsreceiver v0.91.1-0.20261112055836-5a01843f508c
 
 replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/apachereceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/apachereceiver v0.91.1-0.20261112055836-5a01843f508c
 
-replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mysqlreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/mwmysqlreceiver v0.0.0-20261112055836-5a01843f508c
+replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mysqlreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/mysqlreceiver v0.91.1-0.20261221121616-a5e26b69f105
 
 replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/rabbitmqreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/rabbitmqreceiver v0.91.1-0.20261112055836-5a01843f508c
 
-replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/sqlserverreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/sqlserverreceiver v0.91.1-0.20261112055836-5a01843f508c
+replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/sqlserverreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/sqlserverreceiver v0.91.1-0.20261221121616-a5e26b69f105
 
 replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/nginxreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/nginxreceiver v0.91.1-0.20261112055836-5a01843f508c
 
@@ -49,7 +49,7 @@ replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/zooke
 
 replace github.com/open-telemetry/opentelemetry-collector-contrib/processor/filterprocessor => github.com/middleware-labs/opentelemetry-collector-contrib/processor/filterprocessor v0.91.1-0.20261112055836-5a01843f508c
 
-replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/saphanareceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/saphanareceiver v0.91.1-0.20261112055836-5a01843f508c
+replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/saphanareceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/saphanareceiver v0.91.1-0.20261221121616-a5e26b69f105
 
 replace go.opentelemetry.io/collector => go.opentelemetry.io/collector v0.163.0
 
@@ -175,6 +175,8 @@ require (
 	github.com/microsoft/go-winmd v0.0.0-20261026085843-5b48fee0edb4 // indirect
 	github.com/minio/sha256-simd v1.0.1 // indirect
 	github.com/ohler55/ojg v1.28.7 // indirect
+	github.com/open-telemetry/opentelemetry-collector-contrib/config/configdbauth v0.163.0 // indirect
+	github.com/open-telemetry/opentelemetry-collector-contrib/extension/dbauth v0.163.0 // indirect
 	github.com/oschwald/maxminddb-golang/v2 v2.5.0 // indirect
 	github.com/pelletier/go-toml/v2 v2.2.4 // indirect
 	github.com/tidwall/jsonc v0.3.3 // indirect
@@ -414,7 +416,6 @@ require (
 	github.com/jpillora/backoff v1.0.0 // indirect
 	github.com/json-iterator/go v1.1.12 // indirect
 	github.com/julienschmidt/httprouter v1.3.0 // indirect
-	github.com/k0kubun/pp v3.0.1+incompatible // indirect
 	github.com/klauspost/compress v1.20.3 // indirect
 	github.com/klauspost/cpuid/v2 v2.4.0 // indirect
 	github.com/knadh/koanf v1.5.0 // indirect
@@ -437,7 +438,6 @@ require (
 	github.com/mdlayher/socket v0.6.0 // indirect
 	github.com/mdlayher/vsock v1.3.0 // indirect
 	github.com/microsoft/go-mssqldb v1.11.2 // indirect
-	github.com/middleware-labs/innoParser v0.0.0-20240729092319-ddbdd8e42266 // indirect
 	github.com/miekg/dns v1.1.73 // indirect
 	github.com/mitchellh/copystructure v1.2.0 // indirect
 	github.com/mitchellh/go-homedir v1.1.0 // indirect
@@ -563,7 +563,7 @@ require (
 	github.com/yusufpapurcu/wmi v1.2.4 // indirect
 	github.com/zeebo/xxh3 v1.1.0 // indirect
 	go.mongodb.org/atlas v0.38.0 // indirect
-	go.mongodb.org/mongo-driver/v2 v2.6.0 // indirect
+	go.mongodb.org/mongo-driver/v2 v2.9.1 // indirect
 	go.opentelemetry.io/auto/sdk v1.2.1 // indirect
 	go.opentelemetry.io/collector/client v1.69.0 // indirect
 	go.opentelemetry.io/collector/component/componenttest v0.163.0 // indirect
@@ -703,3 +703,9 @@ require (
 replace go.opentelemetry.io/obi => ./.obi-src
 
 replace go.opentelemetry.io/obi/collector => ./.obi-src/collector
+
+replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/oracledbreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/oracledbreceiver v0.91.1-0.20261221121616-a5e26b69f105
+
+replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/sqlqueryreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/sqlqueryreceiver v0.91.1-0.20261221121616-a5e26b69f105
+
+replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mongodbatlasreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/mongodbatlasreceiver v0.91.1-0.20261221121616-a5e26b69f105
