@@ -38,7 +38,7 @@ func TestKubeAgentGetFactories(t *testing.T) {
 	assertContainsComponent(t, factories.Extensions, "pprof")
 
 	// check if factories contains expected receivers
-	assert.Len(t, factories.Receivers, 26)
+	assert.Len(t, factories.Receivers, 27)
 	assertContainsComponent(t, factories.Receivers, "otlp")
 	assertContainsComponent(t, factories.Receivers, "fluent_forward")
 	assertContainsComponent(t, factories.Receivers, "file_log")
@@ -53,6 +53,7 @@ func TestKubeAgentGetFactories(t *testing.T) {
 	assertContainsComponent(t, factories.Receivers, "journald")
 	assertContainsComponent(t, factories.Receivers, "rabbitmq")
 	assertContainsComponent(t, factories.Receivers, "sql_server")
+	assertContainsComponent(t, factories.Receivers, "snowflake")
 	assertContainsComponent(t, factories.Receivers, "nginx")
 	assertContainsComponent(t, factories.Receivers, "mongodb_atlas")
 	assertContainsComponent(t, factories.Receivers, "postgresql")

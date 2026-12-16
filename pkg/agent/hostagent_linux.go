@@ -38,6 +38,7 @@ import (
 	"github.com/open-telemetry/opentelemetry-collector-contrib/receiver/rabbitmqreceiver"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/receiver/redisreceiver"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/receiver/saphanareceiver"
+	"github.com/open-telemetry/opentelemetry-collector-contrib/receiver/snowflakereceiver"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/receiver/sqlqueryreceiver"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/receiver/sqlserverreceiver"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/receiver/statsdreceiver"
@@ -104,6 +105,7 @@ func (c *HostAgent) getFactories() (otelcol.Factories, error) {
 		journaldreceiver.NewFactory(),
 		rabbitmqreceiver.NewFactory(),
 		sqlserverreceiver.NewFactory(),
+		snowflakereceiver.NewFactory(),
 		nginxreceiver.NewFactory(),
 		mongodbatlasreceiver.NewFactory(),
 		datadogreceiver.NewFactory(),
