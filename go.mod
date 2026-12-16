@@ -134,6 +134,7 @@ require (
 	github.com/open-telemetry/opentelemetry-collector-contrib/receiver/datadogreceiver v0.163.0
 	github.com/open-telemetry/opentelemetry-collector-contrib/receiver/iisreceiver v0.163.0
 	github.com/open-telemetry/opentelemetry-collector-contrib/receiver/journaldreceiver v0.163.0
+	github.com/open-telemetry/opentelemetry-collector-contrib/receiver/snowflakereceiver v0.163.0
 	github.com/open-telemetry/opentelemetry-collector-contrib/receiver/sqlqueryreceiver v0.163.0
 	github.com/open-telemetry/opentelemetry-collector-contrib/receiver/tcpcheckreceiver v0.163.0
 	go.opentelemetry.io/collector/component/componentstatus v0.163.0
