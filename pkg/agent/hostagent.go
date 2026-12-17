@@ -134,14 +134,14 @@ func NewHostAgent(cfg HostConfig, zapCore zapcore.Core,
 	if err != nil {
 		return nil, err
 	}
-	// Profiles pipelines are rejected without this gate (Alpha). It only allows them; the
-	// backend config adds one when continuous profiling is enabled.
-	err = registry.Set("service.profilesSupport", true)
-	if err != nil {
-		return nil, err
-	}
-
 	agent.logger = zap.New(zapCore, zap.AddCaller())
+
+	// Profiles pipelines are rejected without this gate (Alpha). It only allows them; the
+	// backend config adds one when continuous profiling is enabled. Logged, not returned: a
+	// collector release that drops the gate must not stop every host agent from starting.
+	if err := registry.Set("service.profilesSupport", true); err != nil {
+		agent.logger.Error("failed to set the service.profilesSupport feature gate", zap.Error(err))
+	}
 
 	configCheckDuration, err := time.ParseDuration(cfg.ConfigCheckInterval)
 	if err != nil {
