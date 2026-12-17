@@ -74,7 +74,8 @@ func TestKubeAgentGetFactories(t *testing.T) {
 	assertContainsComponent(t, factories.Exporters, "kafka")
 
 	// check if factories contain expected processors
-	assert.Len(t, factories.Processors, 15)
+	assert.Len(t, factories.Processors, 16)
+	assertContainsComponent(t, factories.Processors, "go_build_info")
 	assertContainsComponent(t, factories.Processors, "batch")
 	assertContainsComponent(t, factories.Processors, "memory_limiter")
 	assertContainsComponent(t, factories.Processors, "filter")

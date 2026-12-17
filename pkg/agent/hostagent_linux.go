@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"github.com/middleware-labs/mw-agent/pkg/gobuildinfoprocessor"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/exporter/fileexporter"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/exporter/kafkaexporter"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/extension/healthcheckextension"
@@ -149,6 +150,7 @@ func (c *HostAgent) getFactories() (otelcol.Factories, error) {
 		resourcedetectionprocessor.NewFactory(),
 		attributesprocessor.NewFactory(),
 		transformprocessor.NewFactory(),
+		gobuildinfoprocessor.NewFactory(),
 		cumulativetodeltaprocessor.NewFactory(),
 		deltatorateprocessor.NewFactory(),
 		groupbyattrsprocessor.NewFactory(),

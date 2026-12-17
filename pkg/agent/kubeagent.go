@@ -11,6 +11,7 @@ import (
 	yaml "gopkg.in/yaml.v2"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
+	"github.com/middleware-labs/mw-agent/pkg/gobuildinfoprocessor"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/exporter/kafkaexporter"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/extension/healthcheckextension"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/extension/pprofextension"
@@ -258,6 +259,7 @@ func (k *KubeAgent) GetFactories(_ context.Context) (otelcol.Factories, error) {
 		cumulativetodeltaprocessor.NewFactory(),
 		metricstransformprocessor.NewFactory(),
 		transformprocessor.NewFactory(),
+		gobuildinfoprocessor.NewFactory(),
 		groupbyattrsprocessor.NewFactory(),
 		logdedupprocessor.NewFactory(),
 		probabilisticsamplerprocessor.NewFactory(),

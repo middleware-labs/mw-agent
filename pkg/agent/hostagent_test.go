@@ -316,7 +316,8 @@ func TestHostAgentGetFactories(t *testing.T) {
 	assertContainsComponent(t, factories.Exporters, "file")
 
 	// check if factories contain expected processors
-	assert.Len(t, factories.Processors, 14)
+	assert.Len(t, factories.Processors, 15)
+	assertContainsComponent(t, factories.Processors, "go_build_info")
 	assertContainsComponent(t, factories.Processors, "batch")
 	assertContainsComponent(t, factories.Processors, "filter")
 	assertContainsComponent(t, factories.Processors, "memory_limiter")
