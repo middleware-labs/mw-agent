@@ -13,6 +13,7 @@ import (
 	"github.com/urfave/cli/v2/altsrc"
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/confmap"
+	profilingreceiver "go.opentelemetry.io/ebpf-profiler/collector"
 	obireceiver "go.opentelemetry.io/obi/collector"
 
 	"go.opentelemetry.io/collector/confmap/provider/envprovider"
@@ -29,8 +30,10 @@ import (
 // Only the Linux factories add agent.ExtraReceivers; on other platforms OBI is a stub.
 // The receiver runs only when the backend config includes it
 // (agent-features.cloud-network-monitoring).
+// The profiling (eBPF profiler) receiver follows the same rule
+// (agent-features.continuous-profiling); off Linux amd64/arm64 it fails at start.
 func init() {
-	agent.ExtraReceivers = append(agent.ExtraReceivers, obireceiver.NewFactory())
+	agent.ExtraReceivers = append(agent.ExtraReceivers, obireceiver.NewFactory(), profilingreceiver.NewFactory())
 }
 
 var agentVersion = "0.0.1"
@@ -168,6 +171,14 @@ func getFlags(cfg *agent.KubeConfig) []cli.Flag {
 			Usage:       "Enable cloud network monitoring (CNM) with the eBPF obi receiver. Linux only.",
 			EnvVars:     []string{"MW_AGENT_FEATURES_CLOUD_NETWORK_MONITORING"},
 			Destination: &cfg.EnableCloudNetworkMonitoring,
+			DefaultText: "false",
+			Value:       false,
+		}),
+		altsrc.NewBoolFlag(&cli.BoolFlag{
+			Name:        "agent-features.continuous-profiling",
+			Usage:       "Enable continuous profiling with the eBPF profiler receiver (OTLP profiles). Linux only; needs root.",
+			EnvVars:     []string{"MW_AGENT_FEATURES_CONTINUOUS_PROFILING"},
+			Destination: &cfg.EnableContinuousProfiling,
 			DefaultText: "false",
 			Value:       false,
 		}),

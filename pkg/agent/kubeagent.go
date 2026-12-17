@@ -11,6 +11,7 @@ import (
 	yaml "gopkg.in/yaml.v2"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
+	"github.com/middleware-labs/mw-agent/pkg/gobuildinfoprocessor"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/exporter/kafkaexporter"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/extension/healthcheckextension"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/extension/pprofextension"
@@ -150,6 +151,13 @@ func NewKubeAgent(cfg KubeConfig, opts ...KubeOptions) *KubeAgent {
 		fmt.Println("Error in setting processor.k8sattributes.ShareProcessorBetweenPipelines feature gate:", err)
 	}
 
+	// Profiles pipelines are rejected without this gate (Alpha). It only allows them; the
+	// backend config adds one when continuous profiling is enabled.
+	err = registry.Set("service.profilesSupport", true)
+	if err != nil {
+		fmt.Println("Error in setting service.profilesSupport feature gate:", err)
+	}
+
 	if agent.logger == nil {
 		agent.logger, _ = zap.NewProduction()
 	}
@@ -251,6 +259,7 @@ func (k *KubeAgent) GetFactories(_ context.Context) (otelcol.Factories, error) {
 		cumulativetodeltaprocessor.NewFactory(),
 		metricstransformprocessor.NewFactory(),
 		transformprocessor.NewFactory(),
+		gobuildinfoprocessor.NewFactory(),
 		groupbyattrsprocessor.NewFactory(),
 		logdedupprocessor.NewFactory(),
 		probabilisticsamplerprocessor.NewFactory(),
@@ -414,6 +423,9 @@ func (c *KubeAgentMonitor) UpdateConfigMap(ctx context.Context, componentType Co
 
 	if c.EnableCloudNetworkMonitoring {
 		params.Add("enable_cloud_network_monitoring", "true")
+	}
+	if c.EnableContinuousProfiling {
+		params.Add("enable_continuous_profiling", "true")
 	}
 
 	// Add Query Parameters to the URL

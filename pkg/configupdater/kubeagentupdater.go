@@ -248,6 +248,9 @@ func (c *KubeAgent) UpdateConfigMap(ctx context.Context, componentType Component
 	if c.BaseConfig.EnableCloudNetworkMonitoring {
 		params.Add("enable_cloud_network_monitoring", "true")
 	}
+	if c.BaseConfig.EnableContinuousProfiling {
+		params.Add("enable_continuous_profiling", "true")
+	}
 	if c.HPAMode {
 		params.Add("hpa_mode", "true")
 	}
