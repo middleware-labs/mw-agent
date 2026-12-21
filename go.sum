@@ -1079,6 +1079,8 @@ github.com/open-telemetry/opentelemetry-collector-contrib/receiver/prometheusrec
 github.com/open-telemetry/opentelemetry-collector-contrib/receiver/prometheusreceiver v0.163.0/go.mod h1:oXnTQDYmv5EoEvouV4q0q1MrGaixkMjqVcevMcIqvBI=
 github.com/open-telemetry/opentelemetry-collector-contrib/receiver/redisreceiver v0.163.0 h1:NiN604qkok41yjeA6frVLJIX0Gfk0W1/sjAbRR3ee0Y=
 github.com/open-telemetry/opentelemetry-collector-contrib/receiver/redisreceiver v0.163.0/go.mod h1:8LR8WfwDcLon0dglW7TzHoQ9gmFHC+NPUVPmItELYCo=
+github.com/open-telemetry/opentelemetry-collector-contrib/receiver/snowflakereceiver v0.163.0 h1:4ywatOuF6spuN84fRqC1TsHrlbBVdiE2kra/3HfEdPo=
+github.com/open-telemetry/opentelemetry-collector-contrib/receiver/snowflakereceiver v0.163.0/go.mod h1:aR/zTYEp9hHWsAYHd+bYZ3AV2qXkqJZTL3nRcnSobps=
 github.com/open-telemetry/opentelemetry-collector-contrib/receiver/sqlqueryreceiver v0.163.0 h1:5jiKaIc8ckCmKm7zEyzWxh8lBWroeEKFtnIponIfVVU=
 github.com/open-telemetry/opentelemetry-collector-contrib/receiver/sqlqueryreceiver v0.163.0/go.mod h1:2QGTMUAe/+Z39ZrvICaYC5lgaEZ91Ia+29nX5XjjqdU=
 github.com/open-telemetry/opentelemetry-collector-contrib/receiver/statsdreceiver v0.163.0 h1:3rMVdgy9Pw32itVeK3Rpc61+LZjqTdnk/iSVBjtd94c=
