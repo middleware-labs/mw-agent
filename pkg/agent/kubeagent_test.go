@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"testing"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	"github.com/stretchr/testify/assert"
+	"go.opentelemetry.io/collector/featuregate"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/kubernetes/fake"
 	kubetesting "k8s.io/client-go/testing"
@@ -73,7 +75,8 @@ func TestKubeAgentGetFactories(t *testing.T) {
 	assertContainsComponent(t, factories.Exporters, "kafka")
 
 	// check if factories contain expected processors
-	assert.Len(t, factories.Processors, 15)
+	assert.Len(t, factories.Processors, 16)
+	assertContainsComponent(t, factories.Processors, "go_build_info")
 	assertContainsComponent(t, factories.Processors, "batch")
 	assertContainsComponent(t, factories.Processors, "memory_limiter")
 	assertContainsComponent(t, factories.Processors, "filter")
@@ -281,4 +284,39 @@ func TestRolloutRestart(t *testing.T) {
 	// Call rolloutRestart for DaemonSet
 	err = kubeAgentMonitor.rolloutRestart(context.Background(), Deployment)
 	assert.NoError(t, err)
+}
+
+// The eBPF feature flags reach the backend as ingestion-rules query params.
+func TestKubeAgentEbpfFeatureParams(t *testing.T) {
+	for _, enabled := range []bool{false, true} {
+		var got url.Values
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			got = r.URL.Query()
+			w.WriteHeader(http.StatusInternalServerError)
+		}))
+
+		cfg := KubeConfig{BaseConfig: BaseConfig{
+			APIKey: "k", APIURLForConfigCheck: srv.URL,
+			EnableCloudNetworkMonitoring: enabled, EnableContinuousProfiling: enabled,
+		}}
+		monitor := NewKubeAgentMonitor(cfg)
+		assert.Error(t, monitor.UpdateConfigMap(context.Background(), DaemonSet))
+		srv.Close()
+
+		param := map[bool]string{false: "", true: "true"}[enabled]
+		assert.Equal(t, param, got.Get("enable_cloud_network_monitoring"))
+		assert.Equal(t, param, got.Get("enable_continuous_profiling"))
+	}
+}
+
+// Profiles pipelines are rejected unless the agent turns the collector's gate on.
+func TestKubeAgentAllowsProfilesPipelines(t *testing.T) {
+	NewKubeAgent(KubeConfig{})
+	enabled := false
+	featuregate.GlobalRegistry().VisitAll(func(gate *featuregate.Gate) {
+		if gate.ID() == "service.profilesSupport" {
+			enabled = gate.IsEnabled()
+		}
+	})
+	assert.True(t, enabled)
 }

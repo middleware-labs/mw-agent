@@ -20,6 +20,7 @@ import (
 	"github.com/middleware-labs/mw-agent/pkg/agent"
 	"github.com/middleware-labs/mw-injector/pkg/otelinject"
 	"github.com/middleware-labs/synthetics-agent/pkg/worker"
+	profilingreceiver "go.opentelemetry.io/ebpf-profiler/collector"
 	obireceiver "go.opentelemetry.io/obi/collector"
 	"gopkg.in/natefinch/lumberjack.v2"
 
@@ -38,8 +39,10 @@ import (
 // Only the Linux factories add agent.ExtraReceivers; on other platforms OBI is a stub.
 // The receiver runs only when the backend config includes it
 // (agent-features.cloud-network-monitoring, agent-features.ebpf-apm).
+// The profiling (eBPF profiler) receiver follows the same rule
+// (agent-features.continuous-profiling); off Linux amd64/arm64 it fails at start.
 func init() {
-	agent.ExtraReceivers = append(agent.ExtraReceivers, obireceiver.NewFactory())
+	agent.ExtraReceivers = append(agent.ExtraReceivers, obireceiver.NewFactory(), profilingreceiver.NewFactory())
 }
 
 // zapToSlog bridges a zap logger to an slog.Logger so packages that accept
@@ -392,6 +395,14 @@ func getFlags(execPath string, cfg *agent.HostConfig) []cli.Flag {
 			Usage:       "Enable eBPF APM (traces) with the obi receiver. Linux only.",
 			EnvVars:     []string{"MW_AGENT_FEATURES_EBPF_APM"},
 			Destination: &cfg.EnableEbpfApm,
+			DefaultText: "false",
+			Value:       false,
+		}),
+		altsrc.NewBoolFlag(&cli.BoolFlag{
+			Name:        "agent-features.continuous-profiling",
+			Usage:       "Enable continuous profiling with the eBPF profiler receiver (OTLP profiles). Linux only; needs root.",
+			EnvVars:     []string{"MW_AGENT_FEATURES_CONTINUOUS_PROFILING"},
+			Destination: &cfg.EnableContinuousProfiling,
 			DefaultText: "false",
 			Value:       false,
 		}),
@@ -1364,6 +1375,10 @@ func prepareRuntimeEnv(cfg *agent.HostConfig, logger *zap.Logger) error {
 
 	if cfg.EnableEbpfApm {
 		os.Setenv("MW_AGENT_FEATURES_EBPF_APM", "true")
+	}
+
+	if cfg.EnableContinuousProfiling {
+		os.Setenv("MW_AGENT_FEATURES_CONTINUOUS_PROFILING", "true")
 	}
 
 	// TODO: check if on Windows, socket scheme is different than "unix"

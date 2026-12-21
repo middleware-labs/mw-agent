@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"runtime"
 	"testing"
 	"time"
 
@@ -317,7 +318,13 @@ func TestHostAgentGetFactories(t *testing.T) {
 	assertContainsComponent(t, factories.Exporters, "file")
 
 	// check if factories contain expected processors
-	assert.Len(t, factories.Processors, 14)
+	// go_build_info reads Linux program files, so only the Linux agent has it.
+	if runtime.GOOS == "linux" {
+		assert.Len(t, factories.Processors, 15)
+		assertContainsComponent(t, factories.Processors, "go_build_info")
+	} else {
+		assert.Len(t, factories.Processors, 14)
+	}
 	assertContainsComponent(t, factories.Processors, "batch")
 	assertContainsComponent(t, factories.Processors, "filter")
 	assertContainsComponent(t, factories.Processors, "memory_limiter")
