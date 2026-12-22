@@ -172,6 +172,7 @@ type BaseConfig struct {
 	ClusterName                  string
 	EnableDataDogReceiver        bool
 	EnableCloudNetworkMonitoring bool
+	EnableContinuousProfiling    bool
 	// HPAMode indicates that the agent components are split between the
 	// cluster agent and a dedicated event collector deployment.
 	HPAMode bool

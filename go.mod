@@ -18,21 +18,21 @@ replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/kubel
 
 replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/k8sclusterreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/k8sclusterreceiver v0.91.1-0.20261208052720-b04697663551
 
-replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mongodbreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/mwmongodbreceiver v0.0.0-20261112055836-5a01843f508c
+replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mongodbreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/mongodbreceiver v0.91.1-0.20261221121616-a5e26b69f105
 
-replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/postgresqlreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/mwpostgresqlreceiver v0.0.0-20261112055836-5a01843f508c
+replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/postgresqlreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/mwpostgresqlreceiver v0.0.0-20261221121616-a5e26b69f105
 
-replace github.com/open-telemetry/opentelemetry-collector-contrib/internal/sqlquery => github.com/middleware-labs/opentelemetry-collector-contrib/internal/sqlquery v0.0.0-20261112055836-5a01843f508c
+replace github.com/open-telemetry/opentelemetry-collector-contrib/internal/sqlquery => github.com/middleware-labs/opentelemetry-collector-contrib/internal/sqlquery v0.0.0-20261221121616-a5e26b69f105
 
 replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/kafkametricsreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/kafkametricsreceiver v0.91.1-0.20261112055836-5a01843f508c
 
 replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/apachereceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/apachereceiver v0.91.1-0.20261112055836-5a01843f508c
 
-replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mysqlreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/mwmysqlreceiver v0.0.0-20261112055836-5a01843f508c
+replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mysqlreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/mysqlreceiver v0.91.1-0.20261221121616-a5e26b69f105
 
 replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/rabbitmqreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/rabbitmqreceiver v0.91.1-0.20261112055836-5a01843f508c
 
-replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/sqlserverreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/sqlserverreceiver v0.91.1-0.20261112055836-5a01843f508c
+replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/sqlserverreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/sqlserverreceiver v0.91.1-0.20261221121616-a5e26b69f105
 
 replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/nginxreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/nginxreceiver v0.91.1-0.20261112055836-5a01843f508c
 
@@ -49,7 +49,7 @@ replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/zooke
 
 replace github.com/open-telemetry/opentelemetry-collector-contrib/processor/filterprocessor => github.com/middleware-labs/opentelemetry-collector-contrib/processor/filterprocessor v0.91.1-0.20261112055836-5a01843f508c
 
-replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/saphanareceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/saphanareceiver v0.91.1-0.20261112055836-5a01843f508c
+replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/saphanareceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/saphanareceiver v0.91.1-0.20261221121616-a5e26b69f105
 
 replace go.opentelemetry.io/collector => go.opentelemetry.io/collector v0.163.0
 
@@ -57,7 +57,7 @@ require (
 	github.com/prometheus/common v0.72.1
 	github.com/stretchr/testify v1.12.1
 	github.com/urfave/cli/v2 v2.25.7
-	go.opentelemetry.io/collector/pdata v1.69.0 // indirect
+	go.opentelemetry.io/collector/pdata v1.69.0
 	go.uber.org/zap v1.28.0
 	gopkg.in/yaml.v2 v2.4.0
 	k8s.io/api v0.37.1
@@ -134,6 +134,7 @@ require (
 	github.com/open-telemetry/opentelemetry-collector-contrib/receiver/datadogreceiver v0.163.0
 	github.com/open-telemetry/opentelemetry-collector-contrib/receiver/iisreceiver v0.163.0
 	github.com/open-telemetry/opentelemetry-collector-contrib/receiver/journaldreceiver v0.163.0
+	github.com/open-telemetry/opentelemetry-collector-contrib/receiver/snowflakereceiver v0.163.0
 	github.com/open-telemetry/opentelemetry-collector-contrib/receiver/sqlqueryreceiver v0.163.0
 	github.com/open-telemetry/opentelemetry-collector-contrib/receiver/tcpcheckreceiver v0.163.0
 	go.opentelemetry.io/collector/component/componentstatus v0.163.0
@@ -147,6 +148,7 @@ require (
 	go.opentelemetry.io/collector/otelcol v0.163.0
 	go.opentelemetry.io/collector/receiver/nopreceiver v0.163.0
 	go.opentelemetry.io/collector/service v0.163.0
+	go.opentelemetry.io/ebpf-profiler v0.0.202641-0.20261027064203-a67f1206be6d
 	go.uber.org/zap/exp v0.3.0
 )
 
@@ -159,19 +161,25 @@ require (
 	github.com/cilium/ebpf v0.22.0 // indirect
 	github.com/containers/common v0.64.2 // indirect
 	github.com/elastic/go-freelru v0.16.0 // indirect
+	github.com/elastic/go-perf v0.0.0-20260224073651-af0ee0c731b7 // indirect
 	github.com/go-playground/locales v0.14.1 // indirect
 	github.com/go-playground/universal-translator v0.18.1 // indirect
 	github.com/go-playground/validator/v10 v10.30.5 // indirect
 	github.com/gosnmp/gosnmp v1.45.0 // indirect
 	github.com/grafana/go-offsets-tracker v0.1.7 // indirect
 	github.com/invopop/jsonschema v0.13.0 // indirect
+	github.com/josharian/native v1.1.0 // indirect
 	github.com/leodido/go-urn v1.5.0 // indirect
 	github.com/libp2p/go-reuseport v0.4.0 // indirect
 	github.com/mailru/easyjson v0.7.7 // indirect
+	github.com/mdlayher/kobject v0.0.0-20200520190114-19ca17470d7d // indirect
+	github.com/mdlayher/netlink v1.7.2 // indirect
 	github.com/microsoft/go-winmd v0.0.0-20261026085843-5b48fee0edb4 // indirect
 	github.com/minio/sha256-simd v1.0.1 // indirect
 	github.com/netsampler/goflow2/v2 v2.2.6 // indirect
 	github.com/ohler55/ojg v1.28.7 // indirect
+	github.com/open-telemetry/opentelemetry-collector-contrib/config/configdbauth v0.163.0 // indirect
+	github.com/open-telemetry/opentelemetry-collector-contrib/extension/dbauth v0.163.0 // indirect
 	github.com/oschwald/maxminddb-golang/v2 v2.5.0 // indirect
 	github.com/pelletier/go-toml/v2 v2.2.4 // indirect
 	github.com/tidwall/jsonc v0.3.3 // indirect
@@ -182,9 +190,8 @@ require (
 	github.com/xwb1989/sqlparser v0.0.0-20180606152119-120387863bf2 // indirect
 	github.com/yl2chen/cidranger v1.0.2 // indirect
 	go.opentelemetry.io/contrib/detectors/aws/ec2/v2 v2.6.0 // indirect
-	go.opentelemetry.io/ebpf-profiler v0.0.202640 // indirect
-	go.opentelemetry.io/proto/otlp/processcontext/v1development v0.4.0 // indirect
-	golang.org/x/arch v0.31.0 // indirect
+	go.opentelemetry.io/proto/otlp/processcontext/v1development v0.4.1 // indirect
+	golang.org/x/arch v0.32.0 // indirect
 )
 
 require (
@@ -249,7 +256,7 @@ require (
 	github.com/aws/aws-msk-iam-sasl-signer-go v1.0.4 // indirect
 	github.com/aws/aws-sdk-go v1.55.8 // indirect
 	github.com/aws/aws-sdk-go-v2 v1.47.5 // indirect
-	github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.7.20 // indirect
+	github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.7.24 // indirect
 	github.com/aws/aws-sdk-go-v2/config v1.33.12 // indirect
 	github.com/aws/aws-sdk-go-v2/credentials v1.20.12 // indirect
 	github.com/aws/aws-sdk-go-v2/feature/ec2/imds v1.20.5 // indirect
@@ -261,13 +268,13 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/ecs v1.103.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/elasticache v1.60.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.23 // indirect
-	github.com/aws/aws-sdk-go-v2/service/internal/checksum v1.11.5 // indirect
+	github.com/aws/aws-sdk-go-v2/service/internal/checksum v1.11.8 // indirect
 	github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.8 // indirect
-	github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.20.4 // indirect
+	github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.20.7 // indirect
 	github.com/aws/aws-sdk-go-v2/service/kafka v1.63.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/lightsail v1.64.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/rds v1.128.0 // indirect
-	github.com/aws/aws-sdk-go-v2/service/s3 v1.113.4 // indirect
+	github.com/aws/aws-sdk-go-v2/service/s3 v1.114.5 // indirect
 	github.com/aws/aws-sdk-go-v2/service/signin v1.12.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/sso v1.39.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.44.0 // indirect
@@ -412,7 +419,6 @@ require (
 	github.com/jpillora/backoff v1.0.0 // indirect
 	github.com/json-iterator/go v1.1.12 // indirect
 	github.com/julienschmidt/httprouter v1.3.0 // indirect
-	github.com/k0kubun/pp v3.0.1+incompatible // indirect
 	github.com/klauspost/compress v1.20.3 // indirect
 	github.com/klauspost/cpuid/v2 v2.4.0 // indirect
 	github.com/knadh/koanf v1.5.0 // indirect
@@ -435,7 +441,6 @@ require (
 	github.com/mdlayher/socket v0.6.0 // indirect
 	github.com/mdlayher/vsock v1.3.0 // indirect
 	github.com/microsoft/go-mssqldb v1.11.2 // indirect
-	github.com/middleware-labs/innoParser v0.0.0-20240729092319-ddbdd8e42266 // indirect
 	github.com/miekg/dns v1.1.73 // indirect
 	github.com/mitchellh/copystructure v1.2.0 // indirect
 	github.com/mitchellh/go-homedir v1.1.0 // indirect
@@ -488,9 +493,9 @@ require (
 	github.com/open-telemetry/opentelemetry-collector-contrib/pkg/translator/zipkin v0.163.0 // indirect
 	github.com/open-telemetry/opentelemetry-collector-contrib/pkg/winperfcounters v0.163.0 // indirect
 	github.com/open-telemetry/opentelemetry-collector-contrib/processor/deltatocumulativeprocessor v0.163.0 // indirect
-	github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mwnetflowreceiver v0.0.0-20261217054045-58c34ae2df66
-	github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mwsnmpreceiver v0.0.0-20261217054045-58c34ae2df66
-	github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mwsnmptrapreceiver v0.0.0-20261217054045-58c34ae2df66
+	github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mwnetflowreceiver v0.0.0-20261221140435-58558862d218
+	github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mwsnmpreceiver v0.0.0-20261221140435-58558862d218
+	github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mwsnmptrapreceiver v0.0.0-20261221140435-58558862d218
 	github.com/open-telemetry/opentelemetry-collector-contrib/receiver/syslogreceiver v0.163.0
 	github.com/open-telemetry/opentelemetry-collector-contrib/scraper/zookeeperscraper v0.163.0 // indirect
 	github.com/opencontainers/go-digest v1.0.0 // indirect
@@ -565,7 +570,7 @@ require (
 	github.com/yusufpapurcu/wmi v1.2.4 // indirect
 	github.com/zeebo/xxh3 v1.1.0 // indirect
 	go.mongodb.org/atlas v0.38.0 // indirect
-	go.mongodb.org/mongo-driver/v2 v2.6.0 // indirect
+	go.mongodb.org/mongo-driver/v2 v2.9.1 // indirect
 	go.opentelemetry.io/auto/sdk v1.2.1 // indirect
 	go.opentelemetry.io/collector/client v1.69.0 // indirect
 	go.opentelemetry.io/collector/component/componenttest v0.163.0 // indirect
@@ -585,8 +590,8 @@ require (
 	go.opentelemetry.io/collector/connector/xconnector v0.163.0 // indirect
 	go.opentelemetry.io/collector/consumer/consumererror v0.163.0 // indirect
 	go.opentelemetry.io/collector/consumer/consumererror/xconsumererror v0.163.0 // indirect
-	go.opentelemetry.io/collector/consumer/consumertest v0.163.0 // indirect
-	go.opentelemetry.io/collector/consumer/xconsumer v0.163.0 // indirect
+	go.opentelemetry.io/collector/consumer/consumertest v0.163.0
+	go.opentelemetry.io/collector/consumer/xconsumer v0.163.0
 	go.opentelemetry.io/collector/exporter/exporterhelper v0.163.0 // indirect
 	go.opentelemetry.io/collector/exporter/exporterhelper/xexporterhelper v0.163.0 // indirect
 	go.opentelemetry.io/collector/exporter/exportertest v0.163.0 // indirect
@@ -603,15 +608,15 @@ require (
 	go.opentelemetry.io/collector/internal/sharedcomponent v0.163.0 // indirect
 	go.opentelemetry.io/collector/internal/statusutil v0.163.0 // indirect
 	go.opentelemetry.io/collector/internal/telemetry v0.163.0 // indirect
-	go.opentelemetry.io/collector/pdata/pprofile v0.163.0 // indirect
+	go.opentelemetry.io/collector/pdata/pprofile v0.163.0
 	go.opentelemetry.io/collector/pdata/testdata v0.163.0 // indirect
 	go.opentelemetry.io/collector/pdata/xpdata v0.163.0 // indirect
 	go.opentelemetry.io/collector/pipeline v1.69.0 // indirect
 	go.opentelemetry.io/collector/pipeline/xpipeline v0.163.0 // indirect
 	go.opentelemetry.io/collector/processor/processorhelper v0.163.0 // indirect
-	go.opentelemetry.io/collector/processor/processorhelper/xprocessorhelper v0.163.0 // indirect
-	go.opentelemetry.io/collector/processor/processortest v0.163.0 // indirect
-	go.opentelemetry.io/collector/processor/xprocessor v0.163.0 // indirect
+	go.opentelemetry.io/collector/processor/processorhelper/xprocessorhelper v0.163.0
+	go.opentelemetry.io/collector/processor/processortest v0.163.0
+	go.opentelemetry.io/collector/processor/xprocessor v0.163.0
 	go.opentelemetry.io/collector/receiver/receiverhelper v0.163.0 // indirect
 	go.opentelemetry.io/collector/receiver/receivertest v0.163.0 // indirect
 	go.opentelemetry.io/collector/receiver/xreceiver v0.163.0 // indirect
@@ -669,7 +674,7 @@ require (
 	go.yaml.in/yaml/v3 v3.0.5 // indirect
 	go.yaml.in/yaml/v4 v4.0.0-rc.6 // indirect
 	golang.org/x/crypto v0.59.0 // indirect
-	golang.org/x/exp v0.0.0-20260908205506-85c1c2202aba // indirect
+	golang.org/x/exp v0.0.0-20261014143641-f0251eb4aa3e // indirect
 	golang.org/x/mod v0.42.0 // indirect
 	golang.org/x/net v0.63.0 // indirect
 	golang.org/x/oauth2 v0.37.0 // indirect
@@ -706,8 +711,14 @@ replace go.opentelemetry.io/obi => ./.obi-src
 
 replace go.opentelemetry.io/obi/collector => ./.obi-src/collector
 
-replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mwsnmpreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/mwsnmpreceiver v0.0.0-20261217054045-58c34ae2df66
+replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mwsnmpreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/mwsnmpreceiver v0.0.0-20261221140435-58558862d218
 
-replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mwsnmptrapreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/mwsnmptrapreceiver v0.0.0-20261217054045-58c34ae2df66
+replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mwsnmptrapreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/mwsnmptrapreceiver v0.0.0-20261221140435-58558862d218
 
-replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mwnetflowreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/mwnetflowreceiver v0.0.0-20261217054045-58c34ae2df66
+replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mwnetflowreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/mwnetflowreceiver v0.0.0-20261221140435-58558862d218
+
+replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/oracledbreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/oracledbreceiver v0.91.1-0.20261221121616-a5e26b69f105
+
+replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/sqlqueryreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/sqlqueryreceiver v0.91.1-0.20261221121616-a5e26b69f105
+
+replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mongodbatlasreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/mongodbatlasreceiver v0.91.1-0.20261221121616-a5e26b69f105

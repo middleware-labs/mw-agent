@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"runtime"
 	"testing"
 	"time"
 
@@ -278,7 +279,7 @@ func TestHostAgentGetFactories(t *testing.T) {
 	assertContainsComponent(t, factories.Extensions, "health_check")
 	assertContainsComponent(t, factories.Extensions, "opamp")
 	// check if factories contains expected receivers
-	assert.Len(t, factories.Receivers, 31)
+	assert.Len(t, factories.Receivers, 32)
 	assertContainsComponent(t, factories.Receivers, "nop")
 	assertContainsComponent(t, factories.Receivers, "otlp")
 	assertContainsComponent(t, factories.Receivers, "fluent_forward")
@@ -299,6 +300,7 @@ func TestHostAgentGetFactories(t *testing.T) {
 	assertContainsComponent(t, factories.Receivers, "journald")
 	assertContainsComponent(t, factories.Receivers, "rabbitmq")
 	assertContainsComponent(t, factories.Receivers, "sql_server")
+	assertContainsComponent(t, factories.Receivers, "snowflake")
 	assertContainsComponent(t, factories.Receivers, "nginx")
 	assertContainsComponent(t, factories.Receivers, "mongodb_atlas")
 	assertContainsComponent(t, factories.Receivers, "zookeeper")
@@ -320,7 +322,13 @@ func TestHostAgentGetFactories(t *testing.T) {
 	assertContainsComponent(t, factories.Exporters, "file")
 
 	// check if factories contain expected processors
-	assert.Len(t, factories.Processors, 14)
+	// go_build_info reads Linux program files, so only the Linux agent has it.
+	if runtime.GOOS == "linux" {
+		assert.Len(t, factories.Processors, 15)
+		assertContainsComponent(t, factories.Processors, "go_build_info")
+	} else {
+		assert.Len(t, factories.Processors, 14)
+	}
 	assertContainsComponent(t, factories.Processors, "batch")
 	assertContainsComponent(t, factories.Processors, "filter")
 	assertContainsComponent(t, factories.Processors, "memory_limiter")

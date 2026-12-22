@@ -150,9 +150,11 @@ type BaseConfig struct {
 	// EnableCloudNetworkMonitoring asks the backend for a config with the obi (eBPF) receiver.
 	EnableCloudNetworkMonitoring bool
 	// EnableEbpfApm asks the backend for an obi receiver that traces the selected services.
-	EnableEbpfApm         bool
-	EnableInjector        bool
-	ServiceReportInterval string
+	EnableEbpfApm bool
+	// EnableContinuousProfiling asks the backend for a config with the profiling (eBPF profiler) receiver.
+	EnableContinuousProfiling bool
+	EnableInjector            bool
+	ServiceReportInterval     string
 }
 
 // String() implements stringer interface for BaseConfig
