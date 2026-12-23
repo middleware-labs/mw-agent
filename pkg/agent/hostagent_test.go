@@ -279,7 +279,7 @@ func TestHostAgentGetFactories(t *testing.T) {
 	assertContainsComponent(t, factories.Extensions, "health_check")
 	assertContainsComponent(t, factories.Extensions, "opamp")
 	// check if factories contains expected receivers
-	assert.Len(t, factories.Receivers, 28)
+	assert.Len(t, factories.Receivers, 32)
 	assertContainsComponent(t, factories.Receivers, "nop")
 	assertContainsComponent(t, factories.Receivers, "otlp")
 	assertContainsComponent(t, factories.Receivers, "fluent_forward")
@@ -307,6 +307,10 @@ func TestHostAgentGetFactories(t *testing.T) {
 	assertContainsComponent(t, factories.Receivers, "saphana")
 	assertContainsComponent(t, factories.Receivers, "tcp_check")
 	assertContainsComponent(t, factories.Receivers, "sql_query")
+	assertContainsComponent(t, factories.Receivers, "mwsnmp")
+	assertContainsComponent(t, factories.Receivers, "mwsnmptrap")
+	assertContainsComponent(t, factories.Receivers, "mwnetflow")
+	assertContainsComponent(t, factories.Receivers, "syslog")
 
 	// check if factories contain expected exporters
 	assert.Len(t, factories.Exporters, 6)

@@ -31,6 +31,9 @@ import (
 	"github.com/open-telemetry/opentelemetry-collector-contrib/receiver/kafkametricsreceiver"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mongodbatlasreceiver"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mongodbreceiver"
+	"github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mwnetflowreceiver"
+	"github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mwsnmpreceiver"
+	"github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mwsnmptrapreceiver"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mysqlreceiver"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/receiver/nginxreceiver"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/receiver/oracledbreceiver"
@@ -43,6 +46,7 @@ import (
 	"github.com/open-telemetry/opentelemetry-collector-contrib/receiver/sqlqueryreceiver"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/receiver/sqlserverreceiver"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/receiver/statsdreceiver"
+	"github.com/open-telemetry/opentelemetry-collector-contrib/receiver/syslogreceiver"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/receiver/tcpcheckreceiver"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/receiver/zookeeperreceiver"
 
@@ -114,6 +118,11 @@ func (c *HostAgent) getFactories() (otelcol.Factories, error) {
 		saphanareceiver.NewFactory(),
 		tcpcheckreceiver.NewFactory(),
 		sqlqueryreceiver.NewFactory(),
+		// Network devices: SNMP polling, SNMP traps, NetFlow and device syslogs
+		mwsnmpreceiver.NewFactory(),
+		mwsnmptrapreceiver.NewFactory(),
+		mwnetflowreceiver.NewFactory(),
+		syslogreceiver.NewFactory(),
 	}
 
 	// if the host agent is running on ECS EC2, add

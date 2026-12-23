@@ -165,15 +165,18 @@ require (
 	github.com/go-playground/locales v0.14.1 // indirect
 	github.com/go-playground/universal-translator v0.18.1 // indirect
 	github.com/go-playground/validator/v10 v10.30.5 // indirect
+	github.com/gosnmp/gosnmp v1.45.0 // indirect
 	github.com/grafana/go-offsets-tracker v0.1.7 // indirect
 	github.com/invopop/jsonschema v0.13.0 // indirect
 	github.com/josharian/native v1.1.0 // indirect
 	github.com/leodido/go-urn v1.5.0 // indirect
+	github.com/libp2p/go-reuseport v0.4.0 // indirect
 	github.com/mailru/easyjson v0.7.7 // indirect
 	github.com/mdlayher/kobject v0.0.0-20200520190114-19ca17470d7d // indirect
 	github.com/mdlayher/netlink v1.7.2 // indirect
 	github.com/microsoft/go-winmd v0.0.0-20261026085843-5b48fee0edb4 // indirect
 	github.com/minio/sha256-simd v1.0.1 // indirect
+	github.com/netsampler/goflow2/v2 v2.2.6 // indirect
 	github.com/ohler55/ojg v1.28.7 // indirect
 	github.com/open-telemetry/opentelemetry-collector-contrib/config/configdbauth v0.163.0 // indirect
 	github.com/open-telemetry/opentelemetry-collector-contrib/extension/dbauth v0.163.0 // indirect
@@ -310,7 +313,7 @@ require (
 	github.com/elastic/lunes v0.2.2 // indirect
 	github.com/elastic/proxy-connect-dialer-go v0.1.1 // indirect
 	github.com/emicklei/go-restful/v3 v3.13.0 // indirect
-	github.com/envoyproxy/go-control-plane/envoy v1.39.0 // indirect
+	github.com/envoyproxy/go-control-plane/envoy v1.39.1-0.20260819172001-e6e3fd93e4be // indirect
 	github.com/envoyproxy/protoc-gen-validate v1.3.3 // indirect
 	github.com/expr-lang/expr v1.17.8 // indirect
 	github.com/facette/natsort v0.0.0-20181210072756-2cd4dd1e2dcb // indirect
@@ -490,6 +493,10 @@ require (
 	github.com/open-telemetry/opentelemetry-collector-contrib/pkg/translator/zipkin v0.163.0 // indirect
 	github.com/open-telemetry/opentelemetry-collector-contrib/pkg/winperfcounters v0.163.0 // indirect
 	github.com/open-telemetry/opentelemetry-collector-contrib/processor/deltatocumulativeprocessor v0.163.0 // indirect
+	github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mwnetflowreceiver v0.0.0-20261221140435-58558862d218
+	github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mwsnmpreceiver v0.0.0-20261221140435-58558862d218
+	github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mwsnmptrapreceiver v0.0.0-20261221140435-58558862d218
+	github.com/open-telemetry/opentelemetry-collector-contrib/receiver/syslogreceiver v0.163.0
 	github.com/open-telemetry/opentelemetry-collector-contrib/scraper/zookeeperscraper v0.163.0 // indirect
 	github.com/opencontainers/go-digest v1.0.0 // indirect
 	github.com/opencontainers/image-spec v1.1.1 // indirect
@@ -684,7 +691,7 @@ require (
 	google.golang.org/genproto v0.0.0-20260715232425-e75dac1f907d // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20260928230214-8a89bd6388cc // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20260928230214-8a89bd6388cc // indirect
-	google.golang.org/grpc v1.84.0 // indirect
+	google.golang.org/grpc v1.85.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 	gopkg.in/evanphx/json-patch.v4 v4.13.0 // indirect
 	gopkg.in/inf.v0 v0.9.1 // indirect
@@ -703,6 +710,12 @@ require (
 replace go.opentelemetry.io/obi => ./.obi-src
 
 replace go.opentelemetry.io/obi/collector => ./.obi-src/collector
+
+replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mwsnmpreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/mwsnmpreceiver v0.0.0-20261221140435-58558862d218
+
+replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mwsnmptrapreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/mwsnmptrapreceiver v0.0.0-20261221140435-58558862d218
+
+replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/mwnetflowreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/mwnetflowreceiver v0.0.0-20261221140435-58558862d218
 
 replace github.com/open-telemetry/opentelemetry-collector-contrib/receiver/oracledbreceiver => github.com/middleware-labs/opentelemetry-collector-contrib/receiver/oracledbreceiver v0.91.1-0.20261221121616-a5e26b69f105
 
