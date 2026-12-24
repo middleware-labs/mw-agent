@@ -108,6 +108,28 @@ update_config() {
     fi
 }
 
+# Turns continuous profiling on or off. Unlike update_config, this is safe on a config that already
+# exists: it replaces an earlier line in either form (nested or dotted), because the agent can't
+# load a config that has the setting twice.
+set_continuous_profiling() {
+    local enabled=false
+    local kernel
+    kernel=$(uname -r)
+
+    case "$(echo "$1" | tr '[:upper:]' '[:lower:]')" in
+        1|t|true) enabled=true ;;
+    esac
+
+    # The profiler rejects older kernels, and the agent then collects nothing at all.
+    if [ "$enabled" = true ] && [ "$(printf '5.10\n%s\n' "$kernel" | sort -V | head -n 1)" != "5.10" ]; then
+        echo "Continuous profiling needs Linux kernel 5.10 or later; this host runs ${kernel}. Leaving it off."
+        enabled=false
+    fi
+
+    sed -i -e "\$a agent-features.continuous-profiling: ${enabled}" -e '/^[^#]*continuous-profiling:/d' "${CONFIG_FILE}"
+    echo "Continuous profiling set to ${enabled} in ${CONFIG_FILE}."
+}
+
 # Function to extract environment variables from old execuable file
 extract_environment_variables() {
     local script_file="$1"
@@ -193,6 +215,9 @@ handle_variable() {
         MW_AGENT_FEATURES_EBPF_APM)
             update_config "agent-features.ebpf-apm" "$value" "${CONFIG_FILE}"
             ;;
+        MW_AGENT_FEATURES_CONTINUOUS_PROFILING)
+            set_continuous_profiling "$value"
+            ;;
         
         PATH)
             ;;
@@ -249,6 +274,12 @@ if [ -f "${CONFIG_FILE}" ] || [ -f /etc/mw-agent/supervisor-config.yaml ]; then
 
     if [ -z "${SWITCH_MODE}" ]; then
         echo "Configuration file(s) already exist. Not modifying them."
+
+        # The one exception: running the install command again turns profiling on or off in an
+        # installed agent. A plain package upgrade doesn't set the variable and changes nothing.
+        if [ -n "${MW_AGENT_FEATURES_CONTINUOUS_PROFILING}" ] && [ -f "${CONFIG_FILE}" ]; then
+            handle_variable "MW_AGENT_FEATURES_CONTINUOUS_PROFILING" "${MW_AGENT_FEATURES_CONTINUOUS_PROFILING}"
+        fi
 
         # An explicit request wins; a plain package upgrade (no
         # MW_REMOTE_MANAGEMENT) keeps the recorded mode, else whichever unit is
@@ -488,6 +519,10 @@ else
 
             if [ -n "${MW_AGENT_FEATURES_EBPF_APM}" ]; then
                 handle_variable "MW_AGENT_FEATURES_EBPF_APM" "${MW_AGENT_FEATURES_EBPF_APM}"
+            fi
+
+            if [ -n "${MW_AGENT_FEATURES_CONTINUOUS_PROFILING}" ]; then
+                handle_variable "MW_AGENT_FEATURES_CONTINUOUS_PROFILING" "${MW_AGENT_FEATURES_CONTINUOUS_PROFILING}"
             fi
         fi
     fi
