@@ -50,9 +50,15 @@ agent-internal-metrics-port: 8888
 # ebpf-apm: By setting this flag to true, the agent asks the backend for a config
 # where the eBPF obi receiver traces the services selected on the Linux agent
 # screen. Linux only. ebpf-apm is set to false by default.
+#
+# continuous-profiling: By setting this flag to true, the agent asks the backend
+# for a config with the eBPF profiler receiver (CPU profiles of every process on
+# the host). Linux only, needs kernel 5.10 or later and root. continuous-profiling is
+# set to false by default.
 #agent-features:
 #  metric-collection: true
 #  log-collection: true
 #  service-reporting: true
 #  cloud-network-monitoring: false
 #  ebpf-apm: false
+#  continuous-profiling: false
