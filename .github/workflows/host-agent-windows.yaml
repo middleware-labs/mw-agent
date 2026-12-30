@@ -15,6 +15,9 @@ on:
 env:
   ACTIONS_ALLOW_UNSECURE_COMMANDS: true
 
+permissions:
+  contents: read
+
 jobs:
   create_installer:
     runs-on: ${{ matrix.os }}
@@ -27,7 +30,6 @@ jobs:
     - name: Checkout Repo
       uses: actions/checkout@v3
       with:
-        token: ${{ secrets.GHCR_TOKEN }}
         ssh-key: ${{ secrets.CHECK_AGENT_ACCESS }}
         submodules: 'recursive'
 
@@ -68,12 +70,6 @@ jobs:
       uses: actions/setup-go@v4
       with:
         go-version: 1.26.11
-
-    - name: Set up Git credentials for Go
-      run: |
-        git config --global url."https://${{ secrets.GHCR_TOKEN }}:@github.com/".insteadOf "https://github.com/"
-      env:
-        GITHUB_TOKEN: ${{ secrets.GHCR_TOKEN }}
 
     - name: Setting Release Number
       run: |
@@ -148,6 +144,8 @@ jobs:
         path: package-tooling/windows/mw-agent-${{ env.RELEASE_VERSION }}-windows-amd64.tar.gz
 
   upload-to-release:
+    permissions:
+      contents: write
     needs: create_installer
     runs-on: ubuntu-latest
     concurrency:
@@ -157,8 +155,6 @@ jobs:
     steps:
     - name: Checkout Repo  
       uses: actions/checkout@v3
-      with:
-        token: ${{ secrets.GHCR_TOKEN }}
     - name: Set Version
       run: |
         if [ -n "${{ github.event.inputs.release_version }}" ]; then
@@ -194,7 +190,7 @@ jobs:
 
     - name: Upload to release
       env:
-        GITHUB_TOKEN: ${{ secrets.GHCR_TOKEN}}
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
         VERSION="${{ github.event.inputs.release_version }}"
         if [ -z "$VERSION" ]; then

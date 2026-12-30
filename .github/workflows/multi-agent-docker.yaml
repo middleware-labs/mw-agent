@@ -18,6 +18,9 @@ on:
 
 jobs:
   build_and_push:
+    permissions:
+      contents: read
+      packages: write
     name: Build & Push Docker Images (Matrix)
     runs-on: ubuntu-latest
     strategy:
@@ -49,7 +52,6 @@ jobs:
       - name: Checkout Repo
         uses: actions/checkout@v4
         with:
-          token: ${{ secrets.GHCR_TOKEN }}
           ssh-key: ${{ secrets.CHECK_AGENT_ACCESS }}
           submodules: 'recursive'
       
@@ -75,7 +77,7 @@ jobs:
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
-          password: ${{ secrets.GHCR_TOKEN }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Extract Metadata
         id: meta
@@ -130,8 +132,6 @@ jobs:
           platforms: ${{ env.PLATFORMS }}
           # No GitHub Actions layer cache: a cache saved by one release tag can't be read by the
           # next one, and uploading it took 18 of the 41 minutes of the 2.0.4 kube-agent build.
-          secrets: |
-            GITHUB_TOKEN=${{ secrets.GHCR_TOKEN }}
           build-args: |
             AGENT_VERSION=${{ env.RELEASE_VERSION }}
             APP_BINARY=${{ matrix.agent.binary }}

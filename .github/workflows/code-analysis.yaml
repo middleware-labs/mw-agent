@@ -8,6 +8,9 @@ on:
     tags:
       - '[0-9]+.[0-9]+.[0-9]+'
 
+permissions:
+  contents: read
+
 jobs:
   code-analysis:
     name: Run all the testcases and analyze the code coverage
@@ -24,12 +27,6 @@ jobs:
         with:
           go-version: 1.26.11
       
-      - name: Set up Git credentials for Go
-        run: |
-          git config --global url."https://${{ secrets.GHCR_TOKEN }}:@github.com/".insteadOf "https://github.com/"
-        env:
-          GITHUB_TOKEN: ${{ secrets.GHCR_TOKEN }}
-
       - name: Install all dependencies
         run: go mod tidy
 

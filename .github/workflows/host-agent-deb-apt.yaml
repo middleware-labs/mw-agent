@@ -24,6 +24,9 @@ on:
 env:
   ACTIONS_ALLOW_UNSECURE_COMMANDS: true
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-22.04
@@ -79,7 +82,6 @@ jobs:
     - name: Checkout MW Agent Repo
       uses: actions/checkout@v4
       with:
-        token: ${{ secrets.GHCR_TOKEN }}
         ssh-key: ${{ secrets.CHECK_AGENT_ACCESS }}
         submodules: 'recursive'
         path: agent
@@ -129,12 +131,6 @@ jobs:
         key: go-${{ runner.os }}-${{ matrix.arch }}-${{ hashFiles('agent/go.sum', 'supervisor/go.sum') }}
         restore-keys: |
           go-${{ runner.os }}-${{ matrix.arch }}-
-
-    - name: Set up Git credentials for Go
-      run: |
-        git config --global url."https://${{ secrets.GHCR_TOKEN }}:@github.com/".insteadOf "https://github.com/"
-      env:
-        GITHUB_TOKEN: ${{ secrets.GHCR_TOKEN }}
 
     # OBI's eBPF files are not committed in the .obi-src submodule, so generate them before building
     - name: Generate OBI eBPF files
@@ -349,6 +345,8 @@ jobs:
 # component = main, contrib, non-free
 
   upload-to-release:
+    permissions:
+      contents: write
     needs: build
     if: ${{ github.actor != 'nektos/act' }}
     runs-on: ubuntu-latest
@@ -359,8 +357,6 @@ jobs:
     steps:
     - name: Checkout Repo
       uses: actions/checkout@v4
-      with:
-        token: ${{ secrets.GHCR_TOKEN }}
 
     - name: Download all artifacts
       uses: actions/download-artifact@v4
@@ -378,7 +374,7 @@ jobs:
 
     - name: Create and upload to release
       env:
-        GITHUB_TOKEN: ${{ secrets.GHCR_TOKEN }}
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         PLATFORM: ${{ github.event.inputs.platform || 'both' }}
       run: |
         VERSION="${{ github.event.inputs.release_version }}"
