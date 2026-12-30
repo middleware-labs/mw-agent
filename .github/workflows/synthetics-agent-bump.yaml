@@ -87,12 +87,6 @@ jobs:
         with:
           go-version: ${{ steps.go.outputs.version }}
 
-      - name: Configure private module access
-        if: steps.existing.outputs.skip == 'false'
-        env:
-          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
-        run: git config --global url."https://${GHCR_TOKEN}:x-oauth-basic@github.com/".insteadOf "https://github.com/"
-
       - name: Bump synthetics-agent
         id: bump
         if: steps.existing.outputs.skip == 'false'

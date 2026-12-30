@@ -44,6 +44,9 @@ env:
 
 jobs:
   prepare:
+    permissions:
+      contents: read
+      packages: read
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.pull_request.merged == true &&
@@ -84,14 +87,14 @@ jobs:
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
-          password: ${{ secrets.GHCR_TOKEN }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       # Next free patch above max(latest mw-agent release tag, tags in the chart),
       # skipping any tag already present on either image so nothing is overwritten.
       - name: Resolve image tag
         id: tag
         env:
-          GH_TOKEN: ${{ secrets.GHCR_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INPUT_TAG: ${{ github.event.inputs.tag }}
         run: |
           exists() { docker manifest inspect "$1" >/dev/null 2>&1; }
@@ -129,6 +132,9 @@ jobs:
           echo "::error::No free tag found above $BASE"; exit 1
 
   build:
+    permissions:
+      contents: read
+      packages: write
     needs: prepare
     runs-on: ubuntu-latest
     strategy:
@@ -146,7 +152,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ needs.prepare.outputs.sha }}
-          token: ${{ secrets.GHCR_TOKEN }}
           ssh-key: ${{ secrets.CHECK_AGENT_ACCESS }}
           submodules: 'recursive'
 
@@ -164,7 +169,7 @@ jobs:
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
-          password: ${{ secrets.GHCR_TOKEN }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push
         uses: docker/build-push-action@v6
@@ -175,8 +180,6 @@ jobs:
           platforms: ${{ needs.prepare.outputs.platforms }}
           # No GitHub Actions layer cache: on the PR-merged event the cache token is read-only,
           # so each build spent 3-4 minutes preparing a cache that GitHub refused to save.
-          secrets: |
-            GITHUB_TOKEN=${{ secrets.GHCR_TOKEN }}
           build-args: |
             AGENT_VERSION=${{ needs.prepare.outputs.tag }}
             APP_BINARY=${{ matrix.agent.binary }}
